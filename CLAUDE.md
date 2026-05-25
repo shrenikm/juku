@@ -11,7 +11,7 @@ genuinely mastered, with FSRS spaced repetition for long-term retention.
   `study` (teach + grill + review). Each Claude skill is a thin wrapper over the
   agent-neutral playbook in `docs/playbooks/` (the single source of truth).
 - Non-Claude agents: `AGENTS.md` is the entry point (same playbooks + constitution).
-- Specs/plans: `docs/superpowers/`. Roadmap and decisions: see memory.
+- Roadmap and decisions: see memory.
 
 ## Binding law
 
