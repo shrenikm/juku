@@ -27,7 +27,11 @@ Follow these steps in order. Step 3 is a hard gate.
 
 1. **Scope interview.** Ask the user: the topic, their prior knowledge, the depth
    target (default: expert), and confirm the domain (`theory` / `software` /
-   `other` — infer it from the topic and confirm). Keep it to a few questions.
+   `other` — infer it from the topic and confirm). You MUST also ask for their
+   **specific objectives** — something they want to master, practice, or a goal they
+   are working toward (Constitution §0). Shape the curriculum, emphasis, and
+   assignments to those objectives. If they give none, build a thorough, expansive
+   course covering the topic comprehensively. Keep it to a few questions.
 
 2. **Research pass.** Use WebSearch / WebFetch to find current best practices, the
    latest stable versions / APIs, canonical learning resources, and common
