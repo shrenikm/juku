@@ -9,3 +9,7 @@ dist/
 
 # Note: .juku/state.db is intentionally NOT ignored; learning progress is
 # committed to git per the project design.
+
+# Local-only courses and their state are never committed
+/local/
+.juku/local.db
