@@ -16,6 +16,11 @@ for them and write the course files.
 generation, and generate depth in tiers (rubrics for everything, full content for
 Module 1 only, the rest just-in-time later).
 
+**REQUIRED BACKGROUND:** the courses you generate are taught and graded under THE
+JUKU CONSTITUTION (`CLAUDE.md`) — an unforgiving mastery gate, an escalating
+multi-angle gauntlet, and no hints. Design every rubric and assignment to that bar:
+they must demand deep conceptual mastery, not surface recall.
+
 ## Workflow
 
 Follow these steps in order. Step 3 is a hard gate.
@@ -45,10 +50,12 @@ Follow these steps in order. Step 3 is a hard gate.
 
 5. **Generate (in tiers).**
    - **For ALL modules:** write each module's `concepts.md` — every concept gets a
-     short explanation, an explicit **mastery rubric** (checkable criteria for what
-     "mastered" means — this is the hard gate `/study` enforces), and curated
-     **resources** (links from your research). Rubrics must exist for every concept
-     now, since `/study` gates on them.
+     short explanation, an explicit **mastery rubric**, and curated **resources**
+     (links from your research). The rubric is the bar `/study` grills against under
+     the Constitution, so write demanding, checkable criteria that target deep
+     understanding — the "why", edge cases, failure modes, prediction, debugging, and
+     application — not just recall. It must support an escalating, multi-angle
+     gauntlet. Rubrics must exist for every concept now, since `/study` gates on them.
    - **For MODULE 1 ONLY:** write the fleshed-out `lesson.md` (teaching content +
      pointers to resources) and runnable `assignments/<concept-key>/` for software
      topics (`README.md`, `starter.py`, hidden `test_solution.py` validator).
