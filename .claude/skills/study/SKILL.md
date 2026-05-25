@@ -33,6 +33,9 @@ only (§9). Read it before acting.
 Open the concept's `lesson.html` with `xdg-open <path>` and print the path as a
 fallback. Teaching content lives in the HTML doc, not the chat (§8). If `lesson.html`
 is absent (later-module concept), generate it first — see **Just-in-time generation**.
+For legacy courses where only `lesson.md` (or `README.md` for assignments) exists,
+regenerate it as `lesson.html` / `README.html` per Constitution §8 before opening —
+never teach from the markdown file or the chat.
 
 ### 2. Gauntlet (Constitution §1–§6)
 Escalating, multi-angle, relentless questioning culminating in at least one extremely
