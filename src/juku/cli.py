@@ -11,7 +11,7 @@ from pathlib import Path
 import typer
 
 from juku.constants import DEFAULT_DB_PATH
-from juku.enums import DomainType, ReviewGrade
+from juku.enums import DomainType, Rating
 from juku.exceptions import JukuError, ManifestError
 from juku.models import Concept, CourseMeta
 from juku.store import Store
@@ -28,11 +28,17 @@ def _store(db: Path) -> Store:
     return store
 
 
-def _parse_today(today: str | None) -> datetime.date:
+def _parse_now(value: str | None) -> datetime.datetime:
     """
-    Return the provided ISO date or today's date.
+    Return the provided ISO-8601 datetime normalized to UTC, or the current
+    UTC time.
     """
-    return datetime.date.fromisoformat(today) if today else datetime.date.today()
+    if value is None:
+        return datetime.datetime.now(datetime.UTC)
+    parsed = datetime.datetime.fromisoformat(value)
+    if parsed.tzinfo is None:
+        return parsed.replace(tzinfo=datetime.UTC)
+    return parsed.astimezone(datetime.UTC)
 
 
 def _load_manifest(path: Path) -> tuple[CourseMeta, list[Concept]]:
@@ -94,12 +100,10 @@ def status(
     store = _store(db)
     try:
         for state in store.concept_states(course):
-            due = (
-                state.schedule.due_date.isoformat() if state.schedule.due_date else "-"
-            )
+            due_str = state.schedule.due.isoformat() if state.schedule.due else "-"
             typer.echo(
                 f"{state.concept.order_index:>3} {state.concept.key:<30} "
-                f"{state.status.value:<12} due={due}"
+                f"{state.status.value:<12} due={due_str}"
             )
     except (JukuError, ValueError) as exc:
         typer.echo(f"error: {exc}", err=True)
@@ -131,20 +135,20 @@ def next(
 def grade(
     course: str,
     concept: str,
-    result: str = typer.Option(..., help="pass or fail"),
+    rating: str = typer.Option(..., help="again, hard, good, or easy"),
     db: Path = typer.Option(DEFAULT_DB_PATH),
-    today: str | None = typer.Option(None),
+    now: str | None = typer.Option(None),
 ) -> None:
     """
-    Record a grading outcome for a concept.
+    Record a review outcome for a concept.
     """
     store = _store(db)
     try:
         state = store.grade(
-            course, concept, ReviewGrade.from_result(result), _parse_today(today)
+            course, concept, Rating.from_result(rating), _parse_now(now)
         )
         typer.echo(f"{concept}: {state.status.value}")
-    except (JukuError, ValueError) as exc:
+    except (JukuError, ValueError, KeyError) as exc:
         typer.echo(f"error: {exc}", err=True)
         raise typer.Exit(code=1) from exc
     finally:
@@ -154,14 +158,14 @@ def grade(
 @app.command()
 def due(
     db: Path = typer.Option(DEFAULT_DB_PATH),
-    today: str | None = typer.Option(None),
+    now: str | None = typer.Option(None),
 ) -> None:
     """
-    Print all concepts due for review on or before today.
+    Print all concepts due for review on or before now.
     """
     store = _store(db)
     try:
-        for state in store.due_concepts(_parse_today(today)):
+        for state in store.due_concepts(_parse_now(now)):
             typer.echo(f"{state.concept.course_slug}:{state.concept.key}")
     except (JukuError, ValueError) as exc:
         typer.echo(f"error: {exc}", err=True)

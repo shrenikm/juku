@@ -6,8 +6,7 @@ import datetime
 import sqlite3
 from pathlib import Path
 
-from juku.constants import INITIAL_EASE_FACTOR
-from juku.enums import DomainType, MasteryStatus, ReviewGrade
+from juku.enums import DomainType, MasteryStatus, Rating
 from juku.exceptions import (
     ConceptNotFoundError,
     CourseNotFoundError,
@@ -39,11 +38,12 @@ CREATE TABLE IF NOT EXISTS concept_state (
     concept_id INTEGER PRIMARY KEY REFERENCES concepts(id),
     status TEXT NOT NULL,
     attempts INTEGER NOT NULL DEFAULT 0,
-    repetitions INTEGER NOT NULL DEFAULT 0,
-    ease_factor REAL NOT NULL,
-    interval_days INTEGER NOT NULL DEFAULT 0,
-    due_date TEXT,
-    last_assessed TEXT
+    stability REAL,
+    difficulty REAL,
+    due TEXT,
+    last_review TEXT,
+    fsrs_state INTEGER,
+    step INTEGER
 );
 """
 
@@ -75,6 +75,12 @@ class Store:
             "SELECT name FROM sqlite_master WHERE type = 'table'"
         ).fetchall()
         return [row["name"] for row in rows]
+
+    def close(self) -> None:
+        """
+        Close the underlying connection.
+        """
+        self._conn.close()
 
     def _course_id(self, slug: str) -> int:
         """
@@ -118,14 +124,10 @@ class Store:
                 )
                 self._conn.execute(
                     "INSERT INTO concept_state "
-                    "(concept_id, status, attempts, repetitions, ease_factor, "
-                    "interval_days, due_date, last_assessed) "
-                    "VALUES (?, ?, 0, 0, ?, 0, NULL, NULL)",
-                    (
-                        concept_cursor.lastrowid,
-                        MasteryStatus.NOT_STARTED.value,
-                        INITIAL_EASE_FACTOR,
-                    ),
+                    "(concept_id, status, attempts, stability, difficulty, due, "
+                    "last_review, fsrs_state, step) "
+                    "VALUES (?, ?, 0, NULL, NULL, NULL, NULL, NULL, NULL)",
+                    (concept_cursor.lastrowid, MasteryStatus.NOT_STARTED.value),
                 )
 
     def concept_states(self, course_slug: str) -> list[ConceptState]:
@@ -135,8 +137,8 @@ class Store:
         course_id = self._course_id(course_slug)
         rows = self._conn.execute(
             "SELECT c.key, c.title, c.order_index, s.status, s.attempts, "
-            "s.repetitions, s.ease_factor, s.interval_days, s.due_date, "
-            "s.last_assessed "
+            "s.stability, s.difficulty, s.due, s.last_review, s.fsrs_state, "
+            "s.step "
             "FROM concepts c JOIN concept_state s ON s.concept_id = c.id "
             "WHERE c.course_id = ? ORDER BY c.order_index",
             (course_id,),
@@ -144,11 +146,11 @@ class Store:
         return [self._row_to_state(course_slug, row) for row in rows]
 
     @staticmethod
-    def _parse_date(value: str | None) -> datetime.date | None:
+    def _parse_dt(value: str | None) -> datetime.datetime | None:
         """
-        Parse an ISO date string, returning None for NULL.
+        Parse an ISO-8601 datetime string, returning None for NULL.
         """
-        return datetime.date.fromisoformat(value) if value else None
+        return datetime.datetime.fromisoformat(value) if value else None
 
     def _row_to_state(self, course_slug: str, row: sqlite3.Row) -> ConceptState:
         """
@@ -164,12 +166,13 @@ class Store:
             status=MasteryStatus(row["status"]),
             attempts=row["attempts"],
             schedule=ReviewSchedule(
-                repetitions=row["repetitions"],
-                ease_factor=row["ease_factor"],
-                interval_days=row["interval_days"],
-                due_date=self._parse_date(row["due_date"]),
+                stability=row["stability"],
+                difficulty=row["difficulty"],
+                due=self._parse_dt(row["due"]),
+                last_review=self._parse_dt(row["last_review"]),
+                state=row["fsrs_state"],
+                step=row["step"],
             ),
-            last_assessed=self._parse_date(row["last_assessed"]),
         )
 
     def _concept_id(self, course_slug: str, concept_key: str) -> int:
@@ -191,8 +194,8 @@ class Store:
         """
         row = self._conn.execute(
             "SELECT c.key, c.title, c.order_index, s.status, s.attempts, "
-            "s.repetitions, s.ease_factor, s.interval_days, s.due_date, "
-            "s.last_assessed "
+            "s.stability, s.difficulty, s.due, s.last_review, s.fsrs_state, "
+            "s.step "
             "FROM concepts c JOIN concept_state s ON s.concept_id = c.id "
             "WHERE c.id = ?",
             (concept_id,),
@@ -205,34 +208,31 @@ class Store:
         self,
         course_slug: str,
         concept_key: str,
-        review_grade: ReviewGrade,
-        today: datetime.date,
+        rating: Rating,
+        now: datetime.datetime,
     ) -> ConceptState:
         """
-        Record a grading outcome and update mastery and the SM-2 schedule.
+        Record a review outcome, update the FSRS schedule, and set mastery.
         """
         concept_id = self._concept_id(course_slug, concept_key)
         current = self._state_by_concept_id(course_slug, concept_id)
-        new_schedule = compute_next_review(current.schedule, review_grade, today)
+        schedule = compute_next_review(current.schedule, rating, now)
         status = (
-            MasteryStatus.MASTERED
-            if review_grade is ReviewGrade.PASS
-            else MasteryStatus.LEARNING
+            MasteryStatus.MASTERED if rating.is_mastered() else MasteryStatus.LEARNING
         )
         with self._conn:
             self._conn.execute(
                 "UPDATE concept_state SET status = ?, attempts = attempts + 1, "
-                "repetitions = ?, ease_factor = ?, interval_days = ?, due_date = ?, "
-                "last_assessed = ? WHERE concept_id = ?",
+                "stability = ?, difficulty = ?, due = ?, last_review = ?, "
+                "fsrs_state = ?, step = ? WHERE concept_id = ?",
                 (
                     status.value,
-                    new_schedule.repetitions,
-                    new_schedule.ease_factor,
-                    new_schedule.interval_days,
-                    new_schedule.due_date.isoformat()
-                    if new_schedule.due_date
-                    else None,
-                    today.isoformat(),
+                    schedule.stability,
+                    schedule.difficulty,
+                    schedule.due.isoformat() if schedule.due else None,
+                    schedule.last_review.isoformat() if schedule.last_review else None,
+                    schedule.state,
+                    schedule.step,
                     concept_id,
                 ),
             )
@@ -247,20 +247,20 @@ class Store:
                 return state.concept
         return None
 
-    def due_concepts(self, today: datetime.date) -> list[ConceptState]:
+    def due_concepts(self, now: datetime.datetime) -> list[ConceptState]:
         """
-        Return mastered concepts due for review on or before today.
+        Return mastered concepts whose FSRS due time is on or before now.
         """
         rows = self._conn.execute(
             "SELECT co.slug AS course_slug, c.key, c.title, c.order_index, "
-            "s.status, s.attempts, s.repetitions, s.ease_factor, "
-            "s.interval_days, s.due_date, s.last_assessed "
+            "s.status, s.attempts, s.stability, s.difficulty, s.due, "
+            "s.last_review, s.fsrs_state, s.step "
             "FROM concept_state s "
             "JOIN concepts c ON c.id = s.concept_id "
             "JOIN courses co ON co.id = c.course_id "
-            "WHERE s.status = ? AND s.due_date IS NOT NULL AND s.due_date <= ? "
-            "ORDER BY s.due_date",
-            (MasteryStatus.MASTERED.value, today.isoformat()),
+            "WHERE s.status = ? AND s.due IS NOT NULL AND s.due <= ? "
+            "ORDER BY s.due",
+            (MasteryStatus.MASTERED.value, now.isoformat()),
         ).fetchall()
         return [self._row_to_state(row["course_slug"], row) for row in rows]
 
@@ -289,23 +289,20 @@ class Store:
         from_concept_key: str | None = None,
     ) -> None:
         """
-        Clear concept state back to its initial values.
+        Clear concept state back to its initial (never-reviewed) values.
 
         Scope widens from a single concept-and-after, to a whole course, to the
         entire system depending on which arguments are provided.
         """
-        reset_values = (
-            MasteryStatus.NOT_STARTED.value,
-            INITIAL_EASE_FACTOR,
-        )
-        base_update = (
-            "UPDATE concept_state SET status = ?, attempts = 0, repetitions = 0, "
-            "ease_factor = ?, interval_days = 0, due_date = NULL, "
-            "last_assessed = NULL"
-        )
-
         if course_slug is None and from_concept_key is not None:
             raise ValueError("from_concept_key requires course_slug to be specified")
+
+        reset_values = (MasteryStatus.NOT_STARTED.value,)
+        base_update = (
+            "UPDATE concept_state SET status = ?, attempts = 0, "
+            "stability = NULL, difficulty = NULL, due = NULL, "
+            "last_review = NULL, fsrs_state = NULL, step = NULL"
+        )
 
         if course_slug is None:
             with self._conn:
@@ -322,8 +319,8 @@ class Store:
                 )
             return
 
-        # From-concept scope: rewind the named concept and all that follow it
-        # in curriculum order (order_index is inclusive of the named concept).
+        # From-concept scope: rewind the named concept and all that follow it in
+        # curriculum order (order_index is inclusive of the named concept).
         row = self._conn.execute(
             "SELECT order_index FROM concepts WHERE course_id = ? AND key = ?",
             (course_id, from_concept_key),
@@ -336,9 +333,3 @@ class Store:
                 "(SELECT id FROM concepts WHERE course_id = ? AND order_index >= ?)",
                 (*reset_values, course_id, row["order_index"]),
             )
-
-    def close(self) -> None:
-        """
-        Close the underlying connection.
-        """
-        self._conn.close()

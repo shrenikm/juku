@@ -2,7 +2,7 @@
 Enumerations for Juku categorical values.
 """
 
-from enum import Enum
+from enum import Enum, IntEnum
 
 
 class DomainType(str, Enum):
@@ -25,17 +25,27 @@ class MasteryStatus(str, Enum):
     MASTERED = "mastered"
 
 
-class ReviewGrade(str, Enum):
+class Rating(IntEnum):
     """
-    Outcome of a grilling or review for a concept.
+    A review outcome on the FSRS 4-level scale. Values match fsrs.Rating.
     """
 
-    PASS = "pass"
-    FAIL = "fail"
+    AGAIN = 1
+    HARD = 2
+    GOOD = 3
+    EASY = 4
 
     @classmethod
-    def from_result(cls, result: str) -> "ReviewGrade":
+    def from_result(cls, result: str) -> "Rating":
         """
-        Parse a CLI-style result string into a grade.
+        Parse a CLI-style rating string (again/hard/good/easy) into a Rating.
         """
-        return cls(result.strip().lower())
+        return cls[result.strip().upper()]
+
+    def is_mastered(self) -> bool:
+        """
+        Return whether this rating counts as mastering the concept.
+
+        Any rating except AGAIN means the rubric was satisfied.
+        """
+        return self is not Rating.AGAIN
