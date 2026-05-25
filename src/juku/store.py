@@ -7,9 +7,14 @@ import sqlite3
 from pathlib import Path
 
 from juku.constants import INITIAL_EASE_FACTOR
-from juku.enums import MasteryStatus
-from juku.exceptions import CourseNotFoundError, DuplicateCourseError
+from juku.enums import MasteryStatus, ReviewGrade
+from juku.exceptions import (
+    ConceptNotFoundError,
+    CourseNotFoundError,
+    DuplicateCourseError,
+)
 from juku.models import Concept, ConceptState, CourseMeta, ReviewSchedule
+from juku.scheduler import compute_next_review
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS courses (
@@ -166,6 +171,72 @@ class Store:
             ),
             last_assessed=self._parse_date(row["last_assessed"]),
         )
+
+    def _concept_id(self, course_slug: str, concept_key: str) -> int:
+        """
+        Return the internal id for a concept, raising if absent.
+        """
+        course_id = self._course_id(course_slug)
+        row = self._conn.execute(
+            "SELECT id FROM concepts WHERE course_id = ? AND key = ?",
+            (course_id, concept_key),
+        ).fetchone()
+        if row is None:
+            raise ConceptNotFoundError(f"{course_slug}:{concept_key}")
+        return row["id"]
+
+    def _state_by_concept_id(self, course_slug: str, concept_id: int) -> ConceptState:
+        """
+        Load a single ConceptState by internal concept id.
+        """
+        row = self._conn.execute(
+            "SELECT c.key, c.title, c.order_index, s.status, s.attempts, "
+            "s.repetitions, s.ease_factor, s.interval_days, s.due_date, "
+            "s.last_assessed "
+            "FROM concepts c JOIN concept_state s ON s.concept_id = c.id "
+            "WHERE c.id = ?",
+            (concept_id,),
+        ).fetchone()
+        if row is None:
+            raise ConceptNotFoundError(str(concept_id))
+        return self._row_to_state(course_slug, row)
+
+    def grade(
+        self,
+        course_slug: str,
+        concept_key: str,
+        review_grade: ReviewGrade,
+        today: datetime.date,
+    ) -> ConceptState:
+        """
+        Record a grading outcome and update mastery and the SM-2 schedule.
+        """
+        concept_id = self._concept_id(course_slug, concept_key)
+        current = self._state_by_concept_id(course_slug, concept_id)
+        new_schedule = compute_next_review(current.schedule, review_grade, today)
+        status = (
+            MasteryStatus.MASTERED
+            if review_grade is ReviewGrade.PASS
+            else MasteryStatus.LEARNING
+        )
+        with self._conn:
+            self._conn.execute(
+                "UPDATE concept_state SET status = ?, attempts = attempts + 1, "
+                "repetitions = ?, ease_factor = ?, interval_days = ?, due_date = ?, "
+                "last_assessed = ? WHERE concept_id = ?",
+                (
+                    status.value,
+                    new_schedule.repetitions,
+                    new_schedule.ease_factor,
+                    new_schedule.interval_days,
+                    new_schedule.due_date.isoformat()
+                    if new_schedule.due_date
+                    else None,
+                    today.isoformat(),
+                    concept_id,
+                ),
+            )
+        return self._state_by_concept_id(course_slug, concept_id)
 
     def close(self) -> None:
         """
