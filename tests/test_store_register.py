@@ -45,7 +45,8 @@ def test_register_then_read_states(tmp_path):
         "tensors.broadcasting",
     ]
     assert all(s.status is MasteryStatus.NOT_STARTED for s in states)
-    assert states[0].schedule.ease_factor == 2.5
+    assert all(s.schedule.is_new() for s in states)
+    assert all(s.attempts == 0 for s in states)
     store.close()
 
 
@@ -73,7 +74,6 @@ def test_concept_states_ordered_by_order_index_not_insertion(tmp_path):
         created_at=datetime.date(2026, 5, 24),
         freshness_date=datetime.date(2026, 5, 24),
     )
-    # Insert in reverse order_index order on purpose.
     concepts = [
         Concept(course_slug="math", key="second", title="Second", order_index=2),
         Concept(course_slug="math", key="first", title="First", order_index=1),
@@ -81,5 +81,4 @@ def test_concept_states_ordered_by_order_index_not_insertion(tmp_path):
     store.register_course(meta, concepts)
     states = store.concept_states("math")
     assert [s.concept.order_index for s in states] == [1, 2]
-    assert [s.concept.key for s in states] == ["first", "second"]
     store.close()
