@@ -7,5 +7,10 @@ dist/
 .pytest_cache/
 .ruff_cache/
 
-# Note: .juku/state.db is intentionally NOT ignored; learning progress is
-# committed to git per the project design.
+# Private learning data — NEVER committed by default.
+# This repo ships the engine (package + skills), not anyone's courses or
+# progress. Course content, learner notes, and all state databases are personal
+# (they contain information about the user) and stay purely local.
+# Forkers who want to version their own courses can opt in by un-ignoring these.
+/courses/
+.juku/

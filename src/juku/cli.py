@@ -14,6 +14,7 @@ from juku.constants import DEFAULT_DB_PATH
 from juku.enums import DomainType, Rating
 from juku.exceptions import JukuError, ManifestError
 from juku.models import Concept, CourseMeta
+from juku.scaffold import scaffold_course
 from juku.store import Store
 
 app = typer.Typer(help="Juku learning-state bookkeeping.")
@@ -41,6 +42,25 @@ def _parse_now(value: str | None) -> datetime.datetime:
     return parsed.astimezone(datetime.UTC)
 
 
+def _validate_concepts(concepts: list[Concept]) -> None:
+    """
+    Validate a manifest's concept list before registration.
+
+    Concepts must be non-empty with unique keys and unique, positive
+    order_index values, so the hard-gate ordering is well defined.
+    """
+    if not concepts:
+        raise ManifestError("manifest has no concepts")
+    keys = [c.key for c in concepts]
+    if len(set(keys)) != len(keys):
+        raise ManifestError("manifest has duplicate concept keys")
+    order_indices = [c.order_index for c in concepts]
+    if any(order_index <= 0 for order_index in order_indices):
+        raise ManifestError("concept order_index values must be positive")
+    if len(set(order_indices)) != len(order_indices):
+        raise ManifestError("manifest has duplicate order_index values")
+
+
 def _load_manifest(path: Path) -> tuple[CourseMeta, list[Concept]]:
     """
     Read and validate a course manifest into a CourseMeta and concepts.
@@ -66,6 +86,7 @@ def _load_manifest(path: Path) -> tuple[CourseMeta, list[Concept]]:
         ]
     except (KeyError, ValueError, OSError) as exc:
         raise ManifestError(str(exc)) from exc
+    _validate_concepts(concepts)
     return meta, concepts
 
 
@@ -192,6 +213,30 @@ def reset(
         raise typer.Exit(code=1) from exc
     finally:
         store.close()
+
+
+@app.command()
+def scaffold(
+    slug: str,
+    title: str = typer.Option(...),
+    domain: str = typer.Option(..., help="theory, software, or other"),
+    courses_dir: Path = typer.Option(Path("courses")),
+) -> None:
+    """
+    Create the empty course directory skeleton for a new course.
+    """
+    try:
+        course_dir = scaffold_course(
+            courses_dir,
+            slug,
+            title,
+            DomainType(domain),
+            datetime.date.today(),
+        )
+        typer.echo(f"scaffolded {course_dir}")
+    except (JukuError, ValueError, OSError) as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
 
 
 if __name__ == "__main__":
