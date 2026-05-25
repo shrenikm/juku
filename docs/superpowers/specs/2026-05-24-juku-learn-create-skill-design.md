@@ -44,8 +44,11 @@ The course is generated in three tiers:
 - **Deferred to `/study` (Slice 3), generated just-in-time and adaptively:**
   later modules' lessons and assignments, produced when the learner reaches
   them, informed by `learner-notes.md` (qualitative struggles/misconceptions)
-  and the structured signals already in the store (attempt counts, SM-2 ease
-  factors). Later content adapts to how the learner is actually doing.
+  and the structured signals already in the store (attempt counts and the
+  scheduler's difficulty/stability state). Later content adapts to how the
+  learner is actually doing. (The spaced-repetition scheduler is being switched
+  from SM-2 to FSRS in a separate engine slice; `learn-create` does not depend
+  on the scheduler, so this slice is unaffected.)
 
 ## Adaptive signal: `learner-notes.md`
 
