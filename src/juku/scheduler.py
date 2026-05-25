@@ -1,58 +1,63 @@
 """
-SM-2 spaced-repetition scheduling, implemented as pure functions.
+FSRS spaced-repetition scheduling, implemented as a pure wrapper over py-fsrs.
 """
 
 import datetime
 
-from juku.constants import (
-    FAIL_QUALITY,
-    FIRST_INTERVAL_DAYS,
-    MIN_EASE_FACTOR,
-    PASS_QUALITY,
-    QUALITY_PASS_THRESHOLD,
-    SECOND_INTERVAL_DAYS,
-)
-from juku.enums import ReviewGrade
+from fsrs import Card, Scheduler, State
+from fsrs import Rating as FsrsRating
+
+from juku.constants import DESIRED_RETENTION, ENABLE_FUZZING
+from juku.enums import Rating
 from juku.models import ReviewSchedule
 
+# A single module-level scheduler. Fuzzing is disabled so scheduling is
+# deterministic and therefore testable.
+_SCHEDULER = Scheduler(
+    desired_retention=DESIRED_RETENTION, enable_fuzzing=ENABLE_FUZZING
+)
 
-def _updated_ease_factor(ease_factor: float, quality: int) -> float:
+
+def _to_card(schedule: ReviewSchedule) -> Card:
     """
-    Apply the SM-2 ease-factor update, clamped at the minimum.
+    Build an fsrs.Card from our stored schedule, or a fresh card if new.
     """
-    # Standard SM-2 ease-factor delta; quality is on the 0-5 SM-2 scale.
-    delta = 0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02)
-    return max(MIN_EASE_FACTOR, ease_factor + delta)
+    if schedule.is_new():
+        return Card()
+    return Card(
+        state=State(schedule.state),
+        step=schedule.step,
+        stability=schedule.stability,
+        difficulty=schedule.difficulty,
+        due=schedule.due,
+        last_review=schedule.last_review,
+    )
+
+
+def _from_card(card: Card) -> ReviewSchedule:
+    """
+    Map an fsrs.Card back into our frozen ReviewSchedule.
+    """
+    return ReviewSchedule(
+        stability=card.stability,
+        difficulty=card.difficulty,
+        due=card.due,
+        last_review=card.last_review,
+        state=int(card.state),
+        step=card.step,
+    )
 
 
 def compute_next_review(
-    current: ReviewSchedule, grade: ReviewGrade, today: datetime.date
+    current: ReviewSchedule, rating: Rating, now: datetime.datetime
 ) -> ReviewSchedule:
     """
-    Return the schedule after grading a concept on the given day.
+    Return the FSRS schedule after reviewing a concept at the given UTC time.
+
+    `now` must be timezone-aware UTC. `current` is not mutated.
     """
-    # Map the binary pass/fail outcome onto the SM-2 0-5 quality scale.
-    quality = PASS_QUALITY if grade is ReviewGrade.PASS else FAIL_QUALITY
-    ease_factor = _updated_ease_factor(current.ease_factor, quality)
-
-    if quality < QUALITY_PASS_THRESHOLD:
-        repetitions = 0
-        interval_days = FIRST_INTERVAL_DAYS
-    else:
-        if current.repetitions == 0:
-            interval_days = FIRST_INTERVAL_DAYS
-        elif current.repetitions == 1:
-            interval_days = SECOND_INTERVAL_DAYS
-        else:
-            # SM-2 computes the interval from the ease factor as it was before
-            # this review, so use current.ease_factor rather than the updated value.
-            interval_days = round(current.interval_days * current.ease_factor)
-        repetitions = current.repetitions + 1
-
-    due_date = today + datetime.timedelta(days=interval_days)
-    return ReviewSchedule(
-        repetitions=repetitions,
-        ease_factor=ease_factor,
-        interval_days=interval_days,
-        due_date=due_date,
+    card = _to_card(current)
+    new_card, _ = _SCHEDULER.review_card(
+        card, FsrsRating(int(rating)), review_datetime=now
     )
+    return _from_card(new_card)
