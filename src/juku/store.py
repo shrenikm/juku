@@ -45,6 +45,12 @@ CREATE TABLE IF NOT EXISTS concept_state (
     fsrs_state INTEGER,
     step INTEGER
 );
+
+CREATE TABLE IF NOT EXISTS concept_prerequisites (
+    concept_id INTEGER NOT NULL REFERENCES concepts(id),
+    prereq_concept_id INTEGER NOT NULL REFERENCES concepts(id),
+    PRIMARY KEY (concept_id, prereq_concept_id)
+);
 """
 
 
@@ -93,10 +99,16 @@ class Store:
             raise CourseNotFoundError(slug)
         return row["id"]
 
-    def register_course(self, meta: CourseMeta, concepts: list[Concept]) -> None:
+    def register_course(
+        self,
+        meta: CourseMeta,
+        concepts: list[Concept],
+        prerequisites: dict[str, list[str]] | None = None,
+    ) -> None:
         """
-        Insert a course, its concepts, and initial state for each concept.
+        Insert a course, its concepts, initial state, and prerequisite edges.
         """
+        prerequisites = prerequisites or {}
         existing = self._conn.execute(
             "SELECT 1 FROM courses WHERE slug = ?", (meta.slug,)
         ).fetchone()
@@ -116,12 +128,14 @@ class Store:
                 ),
             )
             course_id = cursor.lastrowid
+            key_to_id: dict[str, int] = {}
             for concept in concepts:
                 concept_cursor = self._conn.execute(
                     "INSERT INTO concepts (course_id, key, title, order_index) "
                     "VALUES (?, ?, ?, ?)",
                     (course_id, concept.key, concept.title, concept.order_index),
                 )
+                key_to_id[concept.key] = concept_cursor.lastrowid
                 self._conn.execute(
                     "INSERT INTO concept_state "
                     "(concept_id, status, attempts, stability, difficulty, due, "
@@ -129,6 +143,13 @@ class Store:
                     "VALUES (?, ?, 0, NULL, NULL, NULL, NULL, NULL, NULL)",
                     (concept_cursor.lastrowid, MasteryStatus.NOT_STARTED.value),
                 )
+            for key, prereq_keys in prerequisites.items():
+                for prereq_key in prereq_keys:
+                    self._conn.execute(
+                        "INSERT INTO concept_prerequisites "
+                        "(concept_id, prereq_concept_id) VALUES (?, ?)",
+                        (key_to_id[key], key_to_id[prereq_key]),
+                    )
 
     def concept_states(self, course_slug: str) -> list[ConceptState]:
         """
@@ -238,14 +259,45 @@ class Store:
             )
         return self._state_by_concept_id(course_slug, concept_id)
 
+    def _prerequisites_map(self, course_slug: str) -> dict[str, set[str]]:
+        """
+        Return each concept key mapped to the set of its prerequisite keys.
+        """
+        course_id = self._course_id(course_slug)
+        rows = self._conn.execute(
+            "SELECT child.key AS ckey, parent.key AS pkey "
+            "FROM concept_prerequisites cp "
+            "JOIN concepts child ON child.id = cp.concept_id "
+            "JOIN concepts parent ON parent.id = cp.prereq_concept_id "
+            "WHERE child.course_id = ?",
+            (course_id,),
+        ).fetchall()
+        result: dict[str, set[str]] = {}
+        for row in rows:
+            result.setdefault(row["ckey"], set()).add(row["pkey"])
+        return result
+
+    def available_concepts(self, course_slug: str) -> list[Concept]:
+        """
+        Return unmastered concepts whose prerequisites are all mastered,
+        ordered by order_index.
+        """
+        states = self.concept_states(course_slug)
+        mastered = {s.concept.key for s in states if s.status is MasteryStatus.MASTERED}
+        prereqs = self._prerequisites_map(course_slug)
+        return [
+            s.concept
+            for s in states
+            if s.status is not MasteryStatus.MASTERED
+            and prereqs.get(s.concept.key, set()) <= mastered
+        ]
+
     def next_unmastered(self, course_slug: str) -> Concept | None:
         """
-        Return the lowest-order concept not yet mastered, or None.
+        Return the first available concept by order_index, or None.
         """
-        for state in self.concept_states(course_slug):
-            if state.status is not MasteryStatus.MASTERED:
-                return state.concept
-        return None
+        available = self.available_concepts(course_slug)
+        return available[0] if available else None
 
     def due_concepts(self, now: datetime.datetime) -> list[ConceptState]:
         """
