@@ -7,7 +7,7 @@ import sqlite3
 from pathlib import Path
 
 from juku.constants import INITIAL_EASE_FACTOR
-from juku.enums import MasteryStatus, ReviewGrade
+from juku.enums import DomainType, MasteryStatus, ReviewGrade
 from juku.exceptions import (
     ConceptNotFoundError,
     CourseNotFoundError,
@@ -237,6 +237,51 @@ class Store:
                 ),
             )
         return self._state_by_concept_id(course_slug, concept_id)
+
+    def next_unmastered(self, course_slug: str) -> Concept | None:
+        """
+        Return the lowest-order concept not yet mastered, or None.
+        """
+        for state in self.concept_states(course_slug):
+            if state.status is not MasteryStatus.MASTERED:
+                return state.concept
+        return None
+
+    def due_concepts(self, today: datetime.date) -> list[ConceptState]:
+        """
+        Return mastered concepts due for review on or before today.
+        """
+        rows = self._conn.execute(
+            "SELECT co.slug AS course_slug, c.key, c.title, c.order_index, "
+            "s.status, s.attempts, s.repetitions, s.ease_factor, "
+            "s.interval_days, s.due_date, s.last_assessed "
+            "FROM concept_state s "
+            "JOIN concepts c ON c.id = s.concept_id "
+            "JOIN courses co ON co.id = c.course_id "
+            "WHERE s.status = ? AND s.due_date IS NOT NULL AND s.due_date <= ? "
+            "ORDER BY s.due_date",
+            (MasteryStatus.MASTERED.value, today.isoformat()),
+        ).fetchall()
+        return [self._row_to_state(row["course_slug"], row) for row in rows]
+
+    def courses(self) -> list[CourseMeta]:
+        """
+        Return metadata for all registered courses, ordered by slug.
+        """
+        rows = self._conn.execute(
+            "SELECT slug, title, domain, created_at, freshness_date "
+            "FROM courses ORDER BY slug"
+        ).fetchall()
+        return [
+            CourseMeta(
+                slug=row["slug"],
+                title=row["title"],
+                domain=DomainType(row["domain"]),
+                created_at=datetime.date.fromisoformat(row["created_at"]),
+                freshness_date=datetime.date.fromisoformat(row["freshness_date"]),
+            )
+            for row in rows
+        ]
 
     def close(self) -> None:
         """
