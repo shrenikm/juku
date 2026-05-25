@@ -16,10 +16,10 @@ for them and write the course files.
 generation, and generate depth in tiers (rubrics for everything, full content for
 Module 1 only, the rest just-in-time later).
 
-**REQUIRED BACKGROUND:** the courses you generate are taught and graded under THE
-JUKU CONSTITUTION (`CLAUDE.md`) — an unforgiving mastery gate, an escalating
-multi-angle gauntlet, and no hints. Design every rubric and assignment to that bar:
-they must demand deep conceptual mastery, not surface recall.
+**REQUIRED BACKGROUND:** the courses you generate are taught and graded under the
+Juku Constitution (`docs/juku-constitution.md`) — an unforgiving mastery gate, an
+escalating multi-angle gauntlet, and no hints. Design every rubric and assignment to
+that bar: they must demand deep conceptual mastery, not surface recall.
 
 ## Workflow
 
