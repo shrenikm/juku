@@ -172,3 +172,56 @@ def test_register_unknown_domain_exits_1(tmp_path):
     )
     result = runner.invoke(app, ["register", str(manifest), "--db", str(db)])
     assert result.exit_code == 1
+
+
+def test_scaffold_command_creates_course(tmp_path):
+    courses = tmp_path / "courses"
+    result = runner.invoke(
+        app,
+        [
+            "scaffold",
+            "basic-python",
+            "--title",
+            "Basic Python",
+            "--domain",
+            "software",
+            "--courses-dir",
+            str(courses),
+        ],
+    )
+    assert result.exit_code == 0
+    assert (courses / "basic-python" / "course.md").is_file()
+
+
+def test_scaffold_command_bad_domain_exits_1(tmp_path):
+    courses = tmp_path / "courses"
+    result = runner.invoke(
+        app,
+        [
+            "scaffold",
+            "x",
+            "--title",
+            "X",
+            "--domain",
+            "bogus",
+            "--courses-dir",
+            str(courses),
+        ],
+    )
+    assert result.exit_code == 1
+
+
+def test_scaffold_command_existing_exits_1(tmp_path):
+    courses = tmp_path / "courses"
+    args = [
+        "scaffold",
+        "dup",
+        "--title",
+        "Dup",
+        "--domain",
+        "theory",
+        "--courses-dir",
+        str(courses),
+    ]
+    assert runner.invoke(app, args).exit_code == 0
+    assert runner.invoke(app, args).exit_code == 1

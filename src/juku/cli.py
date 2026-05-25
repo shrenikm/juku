@@ -14,6 +14,7 @@ from juku.constants import DEFAULT_DB_PATH
 from juku.enums import DomainType, Rating
 from juku.exceptions import JukuError, ManifestError
 from juku.models import Concept, CourseMeta
+from juku.scaffold import scaffold_course
 from juku.store import Store
 
 app = typer.Typer(help="Juku learning-state bookkeeping.")
@@ -212,6 +213,30 @@ def reset(
         raise typer.Exit(code=1) from exc
     finally:
         store.close()
+
+
+@app.command()
+def scaffold(
+    slug: str,
+    title: str = typer.Option(...),
+    domain: str = typer.Option(..., help="theory, software, or other"),
+    courses_dir: Path = typer.Option(Path("courses")),
+) -> None:
+    """
+    Create the empty course directory skeleton for a new course.
+    """
+    try:
+        course_dir = scaffold_course(
+            courses_dir,
+            slug,
+            title,
+            DomainType(domain),
+            datetime.date.today(),
+        )
+        typer.echo(f"scaffolded {course_dir}")
+    except (JukuError, ValueError, OSError) as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
 
 
 if __name__ == "__main__":
