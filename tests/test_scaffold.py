@@ -29,6 +29,7 @@ def test_scaffold_course_md_seeded_with_metadata(tmp_path):
     assert "Basic Python" in text
     assert "software" in text
     assert "2026-05-25" in text
+    assert "Freshness:" in text
 
 
 def test_scaffold_refuses_existing_course(tmp_path):

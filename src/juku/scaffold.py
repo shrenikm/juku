@@ -31,7 +31,8 @@ def scaffold_course(
     (course_dir / "course.md").write_text(
         f"# {title}\n\n"
         f"Domain: {domain.value}\n"
-        f"Created: {today.isoformat()}\n\n"
+        f"Created: {today.isoformat()}\n"
+        f"Freshness: {today.isoformat()}\n\n"
         "## Overview\n\n"
         "(Filled in by learn-create after research.)\n\n"
         "## Sources\n\n"

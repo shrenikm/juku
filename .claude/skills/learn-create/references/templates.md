@@ -58,8 +58,9 @@ recap. (Later modules' lessons are generated just-in-time by `/study`.)
 
 ## Software assignment — `modules/01-<module-slug>/assignments/<concept-key>/`
 
-A runnable exercise with a hidden validator. `/study` runs `test_solution.py` against
-the learner's edited `starter.py`.
+A runnable exercise with a validator. `/study` runs `test_solution.py` against the
+learner's edited `starter.py` and does not reveal the validator's contents during the
+exercise (it is not OS-hidden — the learner just works from the README + starter).
 
 `README.md`:
 ```markdown
@@ -82,7 +83,7 @@ def second_largest(values: list[int]) -> int | None:
     raise NotImplementedError
 ```
 
-`test_solution.py` (hidden validator — pytest):
+`test_solution.py` (validator — pytest, not shown to the learner during the exercise):
 ```python
 from starter import second_largest
 

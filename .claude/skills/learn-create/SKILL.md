@@ -53,7 +53,10 @@ Follow these steps in order. Step 3 is a hard gate.
    default. Course content and all learning state are private: `courses/` and
    `.juku/` are gitignored and never committed.
 
-5. **Generate (in tiers).**
+5. **Generate (in tiers).** Module directories are `modules/NN-<module-slug>/` where
+   `NN` is the zero-padded module number in curriculum order (`01`, `02`, ...) and
+   `<module-slug>` is the kebab-case of the module title (e.g. "For Loops" →
+   `03-for-loops`).
    - **For ALL modules:** write each module's `concepts.md` — every concept gets a
      short explanation, an explicit **mastery rubric**, and curated **resources**
      (links from your research). The rubric is the bar `/study` grills against under
@@ -63,12 +66,18 @@ Follow these steps in order. Step 3 is a hard gate.
      gauntlet. Rubrics must exist for every concept now, since `/study` gates on them.
    - **For MODULE 1 ONLY:** write the fleshed-out `lesson.md` (teaching content +
      pointers to resources) and runnable `assignments/<concept-key>/` for software
-     topics (`README.md`, `starter.py`, hidden `test_solution.py` validator).
+     topics: `README.md`, `starter.py`, and a `test_solution.py` validator.
+     "Validator" means `/study` runs it against the learner's edited `starter.py`
+     and does NOT show its contents to the learner during the exercise (it is not
+     OS-hidden — it just lives in the assignment dir and the learner works only from
+     the README + starter).
    - **Later modules:** do NOT write `lesson.md` or assignments now — `/study`
      generates them just-in-time and adaptively when the learner reaches them.
-   - Fill in `course.md` (overview, `freshness_date`, sources), the approved outline
-     in `curriculum.md`, and the `env/environment.yml` (software: pinned deps).
-     Leave the scaffolded `learner-notes.md` as-is — `/study` appends to it later.
+   - Fill in `course.md` (overview, sources, and the real `Freshness:` date from
+     your research), the approved outline in `curriculum.md`, and
+     `env/environment.yml` — set its Python to the version you researched (do NOT
+     leave the scaffold's placeholder default) and pin deps with `==`. Leave the
+     scaffolded `learner-notes.md` as-is — `/study` appends to it later.
    - Write `manifest.json` — the registration artifact (see templates).
 
 6. **Register.** Run `juku register courses/<slug>/manifest.json`. Then verify with
