@@ -283,6 +283,60 @@ class Store:
             for row in rows
         ]
 
+    def reset(
+        self,
+        course_slug: str | None = None,
+        from_concept_key: str | None = None,
+    ) -> None:
+        """
+        Clear concept state back to its initial values.
+
+        Scope widens from a single concept-and-after, to a whole course, to the
+        entire system depending on which arguments are provided.
+        """
+        reset_values = (
+            MasteryStatus.NOT_STARTED.value,
+            INITIAL_EASE_FACTOR,
+        )
+        base_update = (
+            "UPDATE concept_state SET status = ?, attempts = 0, repetitions = 0, "
+            "ease_factor = ?, interval_days = 0, due_date = NULL, "
+            "last_assessed = NULL"
+        )
+
+        if course_slug is None and from_concept_key is not None:
+            raise ValueError("from_concept_key requires course_slug to be specified")
+
+        if course_slug is None:
+            with self._conn:
+                self._conn.execute(base_update, reset_values)
+            return
+
+        course_id = self._course_id(course_slug)
+        if from_concept_key is None:
+            with self._conn:
+                self._conn.execute(
+                    base_update + " WHERE concept_id IN "
+                    "(SELECT id FROM concepts WHERE course_id = ?)",
+                    (*reset_values, course_id),
+                )
+            return
+
+        # From-concept scope: rewind the named concept and all that follow it
+        # in curriculum order (order_index is inclusive of the named concept).
+        row = self._conn.execute(
+            "SELECT order_index FROM concepts WHERE course_id = ? AND key = ?",
+            (course_id, from_concept_key),
+        ).fetchone()
+        if row is None:
+            raise ConceptNotFoundError(f"{course_slug}:{from_concept_key}")
+        with self._conn:
+            self._conn.execute(
+                base_update + " WHERE concept_id IN "
+                "(SELECT id FROM concepts WHERE course_id = ? AND order_index >= ?)",
+                (*reset_values, course_id, row["order_index"]),
+            )
+
     def close(self) -> None:
         """
         Close the underlying connection.
