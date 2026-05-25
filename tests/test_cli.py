@@ -103,3 +103,72 @@ def test_grade_invalid_rating_exits_1(tmp_path):
         ["grade", "pytorch", "tensors.creation", "--rating", "bogus", "--db", str(db)],
     )
     assert result.exit_code == 1
+
+
+def _write_bad_manifest(
+    tmp_path: Path, concepts: list, domain: str = "software"
+) -> Path:
+    path = tmp_path / "bad.json"
+    path.write_text(
+        json.dumps(
+            {
+                "slug": "x",
+                "title": "X",
+                "domain": domain,
+                "freshness_date": "2026-05-24",
+                "concepts": concepts,
+            }
+        )
+    )
+    return path
+
+
+def test_register_empty_concepts_exits_1(tmp_path):
+    db = tmp_path / "state.db"
+    manifest = _write_bad_manifest(tmp_path, [])
+    result = runner.invoke(app, ["register", str(manifest), "--db", str(db)])
+    assert result.exit_code == 1
+
+
+def test_register_duplicate_keys_exits_1(tmp_path):
+    db = tmp_path / "state.db"
+    manifest = _write_bad_manifest(
+        tmp_path,
+        [
+            {"key": "a", "title": "A", "order_index": 1},
+            {"key": "a", "title": "A2", "order_index": 2},
+        ],
+    )
+    result = runner.invoke(app, ["register", str(manifest), "--db", str(db)])
+    assert result.exit_code == 1
+
+
+def test_register_duplicate_order_index_exits_1(tmp_path):
+    db = tmp_path / "state.db"
+    manifest = _write_bad_manifest(
+        tmp_path,
+        [
+            {"key": "a", "title": "A", "order_index": 1},
+            {"key": "b", "title": "B", "order_index": 1},
+        ],
+    )
+    result = runner.invoke(app, ["register", str(manifest), "--db", str(db)])
+    assert result.exit_code == 1
+
+
+def test_register_non_positive_order_index_exits_1(tmp_path):
+    db = tmp_path / "state.db"
+    manifest = _write_bad_manifest(
+        tmp_path, [{"key": "a", "title": "A", "order_index": 0}]
+    )
+    result = runner.invoke(app, ["register", str(manifest), "--db", str(db)])
+    assert result.exit_code == 1
+
+
+def test_register_unknown_domain_exits_1(tmp_path):
+    db = tmp_path / "state.db"
+    manifest = _write_bad_manifest(
+        tmp_path, [{"key": "a", "title": "A", "order_index": 1}], domain="bogus"
+    )
+    result = runner.invoke(app, ["register", str(manifest), "--db", str(db)])
+    assert result.exit_code == 1

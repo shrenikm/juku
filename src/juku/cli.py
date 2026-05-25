@@ -41,6 +41,25 @@ def _parse_now(value: str | None) -> datetime.datetime:
     return parsed.astimezone(datetime.UTC)
 
 
+def _validate_concepts(concepts: list[Concept]) -> None:
+    """
+    Validate a manifest's concept list before registration.
+
+    Concepts must be non-empty with unique keys and unique, positive
+    order_index values, so the hard-gate ordering is well defined.
+    """
+    if not concepts:
+        raise ManifestError("manifest has no concepts")
+    keys = [c.key for c in concepts]
+    if len(set(keys)) != len(keys):
+        raise ManifestError("manifest has duplicate concept keys")
+    order_indices = [c.order_index for c in concepts]
+    if any(order_index <= 0 for order_index in order_indices):
+        raise ManifestError("concept order_index values must be positive")
+    if len(set(order_indices)) != len(order_indices):
+        raise ManifestError("manifest has duplicate order_index values")
+
+
 def _load_manifest(path: Path) -> tuple[CourseMeta, list[Concept]]:
     """
     Read and validate a course manifest into a CourseMeta and concepts.
@@ -66,6 +85,7 @@ def _load_manifest(path: Path) -> tuple[CourseMeta, list[Concept]]:
         ]
     except (KeyError, ValueError, OSError) as exc:
         raise ManifestError(str(exc)) from exc
+    _validate_concepts(concepts)
     return meta, concepts
 
 
