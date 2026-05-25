@@ -7,8 +7,10 @@ genuinely mastered, with FSRS spaced repetition for long-term retention.
 
 - The `juku` Python package is deterministic bookkeeping (state, FSRS scheduling, a
   CLI). It is internal plumbing the agent runs; the user never types it.
-- The user only ever talks naturally. Skills: `learn-create` (generate a course);
-  `/study` is planned (teach + grill + review).
+- The user only ever talks naturally. Skills: `learn-create` (generate a course) and
+  `study` (teach + grill + review). Each Claude skill is a thin wrapper over the
+  agent-neutral playbook in `docs/playbooks/` (the single source of truth).
+- Non-Claude agents: `AGENTS.md` is the entry point (same playbooks + constitution).
 - Specs/plans: `docs/superpowers/`. Roadmap and decisions: see memory.
 
 ## Binding law
