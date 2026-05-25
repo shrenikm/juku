@@ -29,15 +29,33 @@ def test_course_meta_fields():
     assert meta.domain is DomainType.SOFTWARE
 
 
-def test_review_schedule_defaults_for_new_concept():
+def test_review_schedule_initial_is_never_reviewed():
     schedule = ReviewSchedule.initial()
-    assert schedule.repetitions == 0
-    assert schedule.ease_factor == 2.5
-    assert schedule.interval_days == 0
-    assert schedule.due_date is None
+    assert schedule.stability is None
+    assert schedule.difficulty is None
+    assert schedule.due is None
+    assert schedule.last_review is None
+    assert schedule.state is None
+    assert schedule.step is None
 
 
-def test_concept_state_holds_status_and_schedule():
+def test_review_schedule_is_new_when_never_reviewed():
+    assert ReviewSchedule.initial().is_new() is True
+
+
+def test_review_schedule_is_not_new_after_review():
+    schedule = ReviewSchedule(
+        stability=3.0,
+        difficulty=5.0,
+        due=datetime.datetime(2026, 5, 25, tzinfo=datetime.UTC),
+        last_review=datetime.datetime(2026, 5, 24, tzinfo=datetime.UTC),
+        state=2,
+        step=0,
+    )
+    assert schedule.is_new() is False
+
+
+def test_concept_state_composition():
     state = ConceptState(
         concept=Concept(
             course_slug="pytorch",
@@ -48,7 +66,6 @@ def test_concept_state_holds_status_and_schedule():
         status=MasteryStatus.NOT_STARTED,
         attempts=0,
         schedule=ReviewSchedule.initial(),
-        last_assessed=None,
     )
     assert state.status is MasteryStatus.NOT_STARTED
-    assert state.schedule.repetitions == 0
+    assert state.schedule.is_new() is True

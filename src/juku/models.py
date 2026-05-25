@@ -6,7 +6,6 @@ import datetime
 
 import attrs
 
-from juku.constants import INITIAL_EASE_FACTOR
 from juku.enums import DomainType, MasteryStatus
 
 
@@ -38,35 +37,44 @@ class Concept:
 @attrs.frozen
 class ReviewSchedule:
     """
-    SM-2 scheduling state for a concept.
+    FSRS card state for a concept. All fields are None until the first review.
     """
 
-    repetitions: int
-    ease_factor: float
-    interval_days: int
-    due_date: datetime.date | None
+    stability: float | None
+    difficulty: float | None
+    due: datetime.datetime | None
+    last_review: datetime.datetime | None
+    state: int | None
+    step: int | None
 
     @classmethod
     def initial(cls) -> "ReviewSchedule":
         """
-        Return the schedule for a concept that has never been reviewed.
+        Return the never-reviewed schedule (no FSRS card yet).
         """
         return cls(
-            repetitions=0,
-            ease_factor=INITIAL_EASE_FACTOR,
-            interval_days=0,
-            due_date=None,
+            stability=None,
+            difficulty=None,
+            due=None,
+            last_review=None,
+            state=None,
+            step=None,
         )
+
+    def is_new(self) -> bool:
+        """
+        Return whether this concept has never been reviewed.
+        """
+        return self.last_review is None
 
 
 @attrs.frozen
 class ConceptState:
     """
-    The full dynamic state of a concept: mastery plus review schedule.
+    The full dynamic state of a concept: mastery plus FSRS schedule.
     """
 
     concept: Concept
     status: MasteryStatus
     attempts: int
     schedule: ReviewSchedule
-    last_assessed: datetime.date | None
