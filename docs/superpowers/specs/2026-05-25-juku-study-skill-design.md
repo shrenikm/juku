@@ -24,6 +24,9 @@ the Constitution.
 Built in phases on a single branch (`slice-3-study`); validated between phases;
 merged only when the whole skill is done.
 
+- **3-pre — Prerequisite-graph progression** (backend): replace strict linear
+  ordering with a prerequisite graph (see next section). Package change, done first
+  because `/study` and `learn-create` both depend on it.
 - **3a — Core mastery loop** for already-generated concepts: session entry, deliver
   HTML lesson, run the gauntlet, validate assignments in an isolated per-language
   env, grade via `juku`, focused-recall due reviews, update `learner-notes.md`.
@@ -33,6 +36,42 @@ merged only when the whole skill is done.
   Constitution.
 - **3c — Polish**: reset/rewind UX through `/study`, multi-course sessions,
   env/artifact-cleanup robustness.
+
+## Prerequisite-graph progression (3-pre)
+
+Progression moves from strict linear ordering to a prerequisite graph: a concept is
+**available** when it is not yet mastered AND all its prerequisites are mastered. The
+learner (via the agent) may work on ANY available concept, not just the next in a
+line. This is more realistic and more conversational, while still enforcing
+"foundations before what builds on them."
+
+Backend changes to the `juku` package (all backward-compatible; no data migration —
+state is gitignored/greenfield):
+
+- **Model:** `Concept` gains `prerequisites: tuple[str, ...]` — keys of other
+  concepts in the same course (empty = a root/entry concept). `order_index` stays as
+  a deterministic suggested ordering and tiebreak.
+- **Schema:** a `concept_prerequisites(concept_id, prereq_concept_id)` join table.
+  `register_course` inserts the edges.
+- **Manifest:** each concept may include `"prerequisites": ["<key>", ...]` (default
+  empty). Existing manifests with no prerequisites register fine — every concept is a
+  root and immediately available.
+- **Validation** (`ManifestError`): every prerequisite must reference an existing
+  concept key in the same course; the graph must be acyclic; a concept may not list
+  itself.
+- **Queries:** add `available_concepts(course_slug) -> list[Concept]` (unmastered
+  concepts whose prerequisites are all mastered, ordered by `order_index`).
+  `next_unmastered` is redefined as "the first available concept by `order_index`, or
+  `None`". Add a `juku available <course>` CLI command; `juku next` keeps its name
+  with the new semantics. `due`/`grade`/`reset`/`status` are unchanged.
+
+`learn-create` (and JIT-gen) emit prerequisites: the curriculum step now designs a
+DAG (each concept lists what it builds on), and `order_index` is kept
+topologically consistent. This is a small `learn-create` update on this branch.
+
+`/study` offers the learner the available concepts (suggesting the first by
+`order_index`) and lets them choose conversationally — the dynamic flow the graph
+enables. A concept with unmet prerequisites is never offered.
 
 ## Language-agnostic assignment validation
 
@@ -70,9 +109,11 @@ On invocation (or natural-language intent):
 
 1. `juku due` → if any concepts are due, run **focused-recall reviews first** (see
    below), each ending in a `juku grade --rating`.
-2. Then the learner continues: `juku next <course>` returns the lowest-order
-   unmastered concept; enter its mastery loop. The user may steer to a specific
-   course/concept or ask what's due.
+2. Then the learner continues: `juku available <course>` lists the concepts whose
+   prerequisites are all mastered; the agent suggests the first (`juku next`) but
+   lets the learner pick any available one conversationally, then enters its mastery
+   loop. A concept with unmet prerequisites is never offered. The user may steer to a
+   specific course/concept or ask what's due.
 
 Multi-course handling is light in 3a (operate on the course in context); fuller
 cross-course orchestration is 3c.
@@ -128,10 +169,16 @@ dir (gitignored) and the loop proceeds as in 3a.
 - **`.claude/skills/study/SKILL.md`** (+ `references/` as needed) — the skill: session
   flow, the mastery loop, focused-recall reviews, language-agnostic validation
   orchestration, grading guidance, learner-notes updates, and (3b) JIT generation.
-- **`learn-create` template update** — emit `check.json` per software assignment so
-  validation is declared and language-agnostic.
-- No new `juku` package commands: validation/build/run is an agent+toolchain concern
-  (§7), and the bookkeeping CLI stays language-agnostic and execution-free.
+- **`juku` package (3-pre)** — `Concept.prerequisites`, the `concept_prerequisites`
+  table, prerequisite validation (existing keys, acyclic, no self-loop),
+  `available_concepts` + redefined `next_unmastered`, and a `juku available` CLI
+  command. Fully unit-tested (Slice-1-style TDD).
+- **`learn-create` updates** — emit `check.json` per software assignment (declared,
+  language-agnostic validation) AND `prerequisites` per concept in the manifest
+  (curriculum is a DAG).
+- No new `juku` command for build/run/validate: that is an agent+toolchain concern
+  (§7). The bookkeeping CLI stays language-agnostic and execution-free; the only
+  package growth is the prerequisite graph (still pure bookkeeping).
 
 ## Error handling
 
@@ -145,9 +192,14 @@ dir (gitignored) and the loop proceeds as in 3a.
 
 ## Testing and validation
 
-- The `learn-create` `check.json` template addition is exercised by regenerating the
-  pilot course's Module-1 assignments with a `check.json` and confirming the declared
-  command runs in the isolated env.
+- **3-pre** is unit-tested: prerequisite registration + edges; `available_concepts`
+  (root concepts available; a concept becomes available only once all prerequisites
+  are mastered; mastering unlocks dependents); validation rejects unknown-prereq
+  keys, cycles, and self-loops; `juku available`/`next` via the CLI.
+- The `learn-create` `check.json` + `prerequisites` additions are exercised by
+  regenerating the pilot course with prerequisites and a `check.json`, then
+  confirming `juku available` reflects the graph and the declared command runs in the
+  isolated env.
 - The `study` skill is validated by a cold-read application test and by running
   `/study` end-to-end against the existing Python pilot course
   (`python-lists-tuples-loops`): deliver a lesson, run a (short) gauntlet, validate an
