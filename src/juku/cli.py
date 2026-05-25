@@ -1,0 +1,194 @@
+"""
+Command-line interface for Juku state bookkeeping.
+
+This is internal plumbing invoked by Claude, not a user-facing surface.
+"""
+
+import datetime
+import json
+from pathlib import Path
+
+import typer
+
+from juku.constants import DEFAULT_DB_PATH
+from juku.enums import DomainType, ReviewGrade
+from juku.exceptions import JukuError, ManifestError
+from juku.models import Concept, CourseMeta
+from juku.store import Store
+
+app = typer.Typer(help="Juku learning-state bookkeeping.")
+
+
+def _store(db: Path) -> Store:
+    """
+    Open a store and ensure its schema exists.
+    """
+    store = Store(db)
+    store.init_schema()
+    return store
+
+
+def _parse_today(today: str | None) -> datetime.date:
+    """
+    Return the provided ISO date or today's date.
+    """
+    return datetime.date.fromisoformat(today) if today else datetime.date.today()
+
+
+def _load_manifest(path: Path) -> tuple[CourseMeta, list[Concept]]:
+    """
+    Read and validate a course manifest into a CourseMeta and concepts.
+    """
+    try:
+        data = json.loads(path.read_text())
+        slug = data["slug"]
+        meta = CourseMeta(
+            slug=slug,
+            title=data["title"],
+            domain=DomainType(data["domain"]),
+            created_at=datetime.date.today(),
+            freshness_date=datetime.date.fromisoformat(data["freshness_date"]),
+        )
+        concepts = [
+            Concept(
+                course_slug=slug,
+                key=item["key"],
+                title=item["title"],
+                order_index=item["order_index"],
+            )
+            for item in data["concepts"]
+        ]
+    except (KeyError, ValueError, OSError) as exc:
+        raise ManifestError(str(exc)) from exc
+    return meta, concepts
+
+
+@app.command()
+def register(
+    manifest: Path,
+    db: Path = typer.Option(DEFAULT_DB_PATH),
+) -> None:
+    """
+    Register a course and its concepts from a JSON manifest.
+    """
+    store = _store(db)
+    try:
+        meta, concepts = _load_manifest(manifest)
+        store.register_course(meta, concepts)
+        typer.echo(f"registered {meta.slug}: {len(concepts)} concepts")
+    except (JukuError, ValueError) as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    finally:
+        store.close()
+
+
+@app.command()
+def status(
+    course: str,
+    db: Path = typer.Option(DEFAULT_DB_PATH),
+) -> None:
+    """
+    Print the mastery status of every concept in a course.
+    """
+    store = _store(db)
+    try:
+        for state in store.concept_states(course):
+            due = (
+                state.schedule.due_date.isoformat() if state.schedule.due_date else "-"
+            )
+            typer.echo(
+                f"{state.concept.order_index:>3} {state.concept.key:<30} "
+                f"{state.status.value:<12} due={due}"
+            )
+    except (JukuError, ValueError) as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    finally:
+        store.close()
+
+
+@app.command()
+def next(
+    course: str,
+    db: Path = typer.Option(DEFAULT_DB_PATH),
+) -> None:
+    """
+    Print the next unmastered concept for a course.
+    """
+    store = _store(db)
+    try:
+        concept = store.next_unmastered(course)
+        typer.echo(concept.key if concept else "all concepts mastered")
+    except (JukuError, ValueError) as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    finally:
+        store.close()
+
+
+@app.command()
+def grade(
+    course: str,
+    concept: str,
+    result: str = typer.Option(..., help="pass or fail"),
+    db: Path = typer.Option(DEFAULT_DB_PATH),
+    today: str | None = typer.Option(None),
+) -> None:
+    """
+    Record a grading outcome for a concept.
+    """
+    store = _store(db)
+    try:
+        state = store.grade(
+            course, concept, ReviewGrade.from_result(result), _parse_today(today)
+        )
+        typer.echo(f"{concept}: {state.status.value}")
+    except (JukuError, ValueError) as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    finally:
+        store.close()
+
+
+@app.command()
+def due(
+    db: Path = typer.Option(DEFAULT_DB_PATH),
+    today: str | None = typer.Option(None),
+) -> None:
+    """
+    Print all concepts due for review on or before today.
+    """
+    store = _store(db)
+    try:
+        for state in store.due_concepts(_parse_today(today)):
+            typer.echo(f"{state.concept.course_slug}:{state.concept.key}")
+    except (JukuError, ValueError) as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    finally:
+        store.close()
+
+
+@app.command()
+def reset(
+    course: str | None = typer.Option(None),
+    from_concept: str | None = typer.Option(None),
+    db: Path = typer.Option(DEFAULT_DB_PATH),
+) -> None:
+    """
+    Reset learning state at system, course, or concept scope.
+    """
+    store = _store(db)
+    try:
+        store.reset(course_slug=course, from_concept_key=from_concept)
+        typer.echo("reset complete")
+    except (JukuError, ValueError) as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    finally:
+        store.close()
+
+
+if __name__ == "__main__":
+    app()
