@@ -14,9 +14,9 @@ The user invokes this in natural language ("build me a course on X", "I want to
 learn Y"); Claude detects intent and runs the skill. The user never types the
 `juku` CLI directly.
 
-This builds on Slice 1 (the `juku` package spine), which is complete: it owns
-the data model, SQLite store, SM-2 scheduler, and CLI, including
-`juku register <manifest.json>`.
+This builds on Slice 1 (the `juku` package spine) plus the FSRS engine slice,
+both merged: the package owns the data model, SQLite store, FSRS scheduler, and
+CLI, including `juku register <manifest.json>`.
 
 ## Scope of this slice
 
