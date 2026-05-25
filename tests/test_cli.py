@@ -256,7 +256,7 @@ def test_register_with_prerequisites_and_available(tmp_path):
         runner.invoke(app, ["register", str(manifest), "--db", str(db)]).exit_code == 0
     )
     out = runner.invoke(app, ["available", "pre", "--db", str(db)]).stdout
-    assert "a" in out and "b" not in out.split()
+    assert out.split() == ["a"]
     nxt = runner.invoke(app, ["next", "pre", "--db", str(db)]).stdout
     assert nxt.strip() == "a"
 

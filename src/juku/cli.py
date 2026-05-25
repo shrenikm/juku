@@ -69,6 +69,8 @@ def _validate_prerequisites(
     """
     keys = {c.key for c in concepts}
     for key, prereq_keys in prerequisites.items():
+        if key not in keys:
+            raise ManifestError(f"unknown prerequisite source key '{key}'")
         for prereq_key in prereq_keys:
             if prereq_key == key:
                 raise ManifestError(f"concept '{key}' lists itself as a prerequisite")
