@@ -21,6 +21,15 @@ Juku Constitution (`docs/juku-constitution.md`) — an unforgiving mastery gate,
 escalating multi-angle gauntlet, and no hints. Design every rubric and assignment to
 that bar: they must demand deep conceptual mastery, not surface recall.
 
+Three Constitution rules shape what you produce here:
+- **§8 — material is HTML.** Teaching content (lessons, explanations, worked
+  examples, diagrams) and assignment prompts are well-formatted, self-contained HTML
+  files the learner opens in a browser — never markdown dumped into chat.
+- **§9 — verified references only.** Every link/book/paper you cite must be fetched
+  and read (WebFetch) this session before citing. Never cite from memory.
+- **§7 — you own the toolchain.** For software courses you set up the isolated env,
+  run/build/validate, and clean up — never the user.
+
 ## Workflow
 
 Follow these steps in order. Step 3 is a hard gate.
@@ -36,8 +45,10 @@ Follow these steps in order. Step 3 is a hard gate.
 2. **Research pass.** Use WebSearch / WebFetch to find current best practices, the
    latest stable versions / APIs, canonical learning resources, and common
    pitfalls. This is non-negotiable — the course must reflect the present, not stale
-   training data. Note today's date as the `freshness_date` and keep a list of the
-   sources you used.
+   training data. Per Constitution §9, **VERIFY every reference by fetching and
+   reading it (WebFetch) before you cite it** — never cite a URL from memory. For
+   theory courses prefer books and arXiv papers / whitepapers. Note today's date as
+   the `freshness_date` and keep the list of verified sources.
 
 3. **Curriculum synthesis + APPROVAL CHECKPOINT.** Propose the full curriculum as an
    ordered `Module -> Lesson -> Concept` outline (basics to the target depth).
@@ -59,19 +70,26 @@ Follow these steps in order. Step 3 is a hard gate.
    `03-for-loops`).
    - **For ALL modules:** write each module's `concepts.md` — every concept gets a
      short explanation, an explicit **mastery rubric**, and curated **resources**
-     (links from your research). The rubric is the bar `/study` grills against under
-     the Constitution, so write demanding, checkable criteria that target deep
-     understanding — the "why", edge cases, failure modes, prediction, debugging, and
-     application — not just recall. It must support an escalating, multi-angle
-     gauntlet. Rubrics must exist for every concept now, since `/study` gates on them.
-   - **For MODULE 1 ONLY:** write the fleshed-out `lesson.md` (teaching content +
-     pointers to resources) and runnable `assignments/<concept-key>/` for software
-     topics: `README.md`, `starter.py`, and a `test_solution.py` validator.
-     "Validator" means `/study` runs it against the learner's edited `starter.py`
-     and does NOT show its contents to the learner during the exercise (it is not
-     OS-hidden — it just lives in the assignment dir and the learner works only from
-     the README + starter).
-   - **Later modules:** do NOT write `lesson.md` or assignments now — `/study`
+     (only references you VERIFIED in Step 2, per §9). `concepts.md` is internal
+     (agent-facing rubric prose, not shown to the learner), so markdown is fine. The
+     rubric is the bar `/study` grills against under the Constitution, so write
+     demanding, checkable criteria that target deep understanding — the "why", edge
+     cases, failure modes, prediction, debugging, and application — not just recall.
+     It must support an escalating, multi-angle gauntlet. Rubrics must exist for
+     every concept now, since `/study` gates on them.
+   - **For MODULE 1 ONLY:** write the learner-facing teaching content as
+     **`lesson.html`** (§8): a self-contained, well-formatted HTML doc (inline CSS,
+     semantic sections, code in `<pre><code>`, diagrams as inline SVG, and the
+     verified references as real `<a href>` links). Plus runnable
+     `assignments/<concept-key>/` for software topics: **`README.html`** (the task
+     prompt + acceptance criteria, also HTML), `starter.py`, and a `test_solution.py`
+     validator. "Validator" means `/study` runs it against the learner's edited
+     `starter.py` and does NOT show its contents to the learner (not OS-hidden — it
+     lives in the assignment dir; the learner works from the README + starter).
+   - **Course landing page:** write `index.html` — a self-contained HTML page with
+     the course overview and links to each module's `lesson.html`. This is the
+     learner's entry point.
+   - **Later modules:** do NOT write `lesson.html` or assignments now — `/study`
      generates them just-in-time and adaptively when the learner reaches them.
    - Fill in `course.md` (overview, sources, and the real `Freshness:` date from
      your research), the approved outline in `curriculum.md`, and
@@ -82,8 +100,16 @@ Follow these steps in order. Step 3 is a hard gate.
 
 6. **Register.** Run `juku register courses/<slug>/manifest.json`. Then verify with
    `juku status <slug>` (concepts listed, all `not_started`) and `juku next <slug>`
-   (returns the first concept). Finally, *offer* (do not force) to create the conda
-   env: `conda env create -f courses/<slug>/env/environment.yml`.
+   (returns the first concept).
+
+7. **Validate Module 1 assignments (you own the toolchain, §7).** For software
+   courses, create the course's isolated conda env
+   (`conda env create -f courses/<slug>/env/environment.yml`) yourself — never ask
+   the user to. Confirm each Module 1 `test_solution.py` passes against a correct
+   reference solution and fails against the starter, running everything inside that
+   env. Restore the starter afterward and remove any temporary build/output
+   artifacts. `/study` reuses this env later; the user never runs build/setup
+   commands.
 
 See `references/templates.md` for the exact file formats (concepts.md rubric,
 assignment layout, manifest.json).
@@ -102,15 +128,19 @@ courses/<slug>/
 
 You then write (scaffold does NOT create these):
 ```
-  manifest.json                          registration artifact
-  modules/NN-<slug>/concepts.md          rubrics + resources, ALL modules
-  modules/01-<slug>/lesson.md            Module 1 only
-  modules/01-<slug>/assignments/<key>/   Module 1 only
+  manifest.json                              registration artifact
+  index.html                                 course landing page (HTML)
+  modules/NN-<slug>/concepts.md              rubrics + resources, ALL modules (internal md)
+  modules/01-<slug>/lesson.html              Module 1 only (learner-facing HTML)
+  modules/01-<slug>/assignments/<key>/       Module 1 only:
+    README.html, starter.py, test_solution.py
 ```
 
 `manifest.json` is the machine source of truth for registration; `concepts.md` holds
-the human-readable rubric prose. They share concept keys. `order_index` is a global
-`1..N` sequence across ALL modules (the hard gate walks concepts in that order).
+the internal (agent-facing) rubric prose. Learner-facing material — `index.html`,
+`lesson.html`, assignment `README.html` — is well-formatted, self-contained HTML
+(§8). They share concept keys. `order_index` is a global `1..N` sequence across ALL
+modules (the hard gate walks concepts in that order).
 
 ## Quick reference
 
@@ -119,7 +149,7 @@ the human-readable rubric prose. They share concept keys. `order_index` is a glo
 | Make the course skeleton | `juku scaffold <slug> --title "<t>" --domain <d>` |
 | Register concepts | `juku register courses/<slug>/manifest.json` |
 | Verify registration | `juku status <slug>` ; `juku next <slug>` |
-| Create the env (offer) | `conda env create -f courses/<slug>/env/environment.yml` |
+| Create the env (you, not the user) | `conda env create -f courses/<slug>/env/environment.yml` |
 
 ## Common mistakes
 
@@ -131,6 +161,13 @@ the human-readable rubric prose. They share concept keys. `order_index` is a glo
 - **Hand-editing state or computing scheduling.** Never touch `.juku/state.db` or
   invent due dates — the `juku` CLI owns all of that. You only write course content
   and call `juku register`.
+- **Lessons as chat or markdown.** Learner-facing material must be self-contained
+  HTML (`lesson.html`, `README.html`, `index.html`) — never typed into the terminal
+  or left as markdown (§8).
+- **Unverified references.** Only cite links/books/papers you fetched and read this
+  session (§9). No citing from memory.
+- **Telling the user to build/install.** You create the env and run/validate in
+  isolation, then clean up (§7) — the user never runs setup commands.
 - **Bad `order_index`.** `juku register` requires unique, positive `order_index`
   values (it rejects duplicates and anything `<= 0`). Use a contiguous global `1..N`
   sequence in curriculum order — no duplicates, no zeros/negatives.

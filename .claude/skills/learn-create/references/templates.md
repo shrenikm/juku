@@ -45,34 +45,89 @@ The learner has mastered this concept when they can, without hints:
 - Mutate a list in place vs. produce a new list, and explain the difference.
 - Identify and fix an off-by-one or aliasing bug in a small snippet.
 
-### Resources
-- [Python docs: Lists](https://docs.python.org/3/tutorial/datastructures.html)
+### Resources (VERIFIED only — §9)
+Only links you fetched and read this session. Never cite from memory.
+- [Python docs: Data Structures](https://docs.python.org/3/tutorial/datastructures.html)
 - [Real Python: Lists and Tuples](https://realpython.com/python-lists-tuples/)
 ```
 
-## `modules/01-<module-slug>/lesson.md` (Module 1 only)
+## Learner-facing material is HTML (§8)
 
-Teaching content the learner reads, in your own words, pointing to the curated
-resources. Cover each concept in the module, with worked examples. End with a short
-recap. (Later modules' lessons are generated just-in-time by `/study`.)
+`index.html`, `lesson.html`, and assignment `README.html` are self-contained,
+well-formatted HTML the learner opens in a browser. Inline the CSS so each file
+stands alone, put code in `<pre><code>`, render diagrams as inline `<svg>`, and link
+the verified references with real `<a href>`.
+
+## `index.html` (course landing page)
+
+A self-contained page: course title, the Overview, and a list of links to each
+module's `lesson.html`. The learner's entry point.
+
+## `modules/01-<module-slug>/lesson.html` (Module 1 only)
+
+Teaching content the learner reads — your own words, worked examples, diagrams, and
+the verified references. Skeleton:
+
+```html
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lists and indexing</title>
+<style>
+  body { max-width: 760px; margin: 2rem auto; padding: 0 1rem;
+         font: 16px/1.6 system-ui, sans-serif; }
+  pre { background: #f5f5f5; padding: 1rem; overflow-x: auto; border-radius: 6px; }
+  code { font-family: ui-monospace, monospace; }
+  figure { margin: 1.5rem 0; } .refs a { display: block; }
+</style>
+</head>
+<body>
+  <h1>Lists and indexing</h1>
+  <p>Explain the concept in your own words, building intuition.</p>
+  <h2>Worked example</h2>
+  <pre><code>nums = [10, 20, 30]
+print(nums[-1])  # 30</code></pre>
+  <figure>
+    <svg width="320" height="60" role="img" aria-label="Index positions diagram">
+      <!-- inline SVG diagram -->
+    </svg>
+    <figcaption>Negative indices count from the end.</figcaption>
+  </figure>
+  <h2>References (verified)</h2>
+  <p class="refs">
+    <a href="https://docs.python.org/3/tutorial/datastructures.html">Python tutorial: Data Structures</a>
+  </p>
+</body>
+</html>
+```
+
+(Later modules' `lesson.html` files are generated just-in-time by `/study`.)
 
 ## Software assignment — `modules/01-<module-slug>/assignments/<concept-key>/`
 
 A runnable exercise with a validator. `/study` runs `test_solution.py` against the
 learner's edited `starter.py` and does not reveal the validator's contents during the
-exercise (it is not OS-hidden — the learner just works from the README + starter).
+exercise (not OS-hidden — the learner works from `README.html` + `starter.py`).
 
-`README.md`:
-```markdown
-# Assignment: Lists and indexing
-
-## Task
-Implement `second_largest(values)` in `starter.py` so it returns the second-largest
-distinct value in a list of ints, or `None` if there is no such value.
-
-## Acceptance criteria
-- Passes all checks in `test_solution.py`.
-- Does not sort the whole list more than once.
+`README.html` (the task prompt, as HTML):
+```html
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Assignment: Lists and indexing</title></head>
+<body>
+  <h1>Assignment: Lists and indexing</h1>
+  <h2>Task</h2>
+  <p>Implement <code>second_largest(values)</code> in <code>starter.py</code> so it
+  returns the second-largest <em>distinct</em> value in a list of ints, or
+  <code>None</code> if there is no such value.</p>
+  <h2>Acceptance criteria</h2>
+  <ul>
+    <li>Passes all checks in <code>test_solution.py</code>.</li>
+    <li>Does not sort the whole list more than once.</li>
+  </ul>
+</body>
+</html>
 ```
 
 `starter.py`:
@@ -103,9 +158,9 @@ def test_no_second():
 
 ## Theory assignment (domain = theory)
 
-No runnable code. Provide a problem set in `README.md` with a worked-solution rubric
-the learner is graded against. Answers may be prose, ASCII math, or a photo of paper
-work — the rubric describes the reasoning steps that must appear.
+No runnable code. Provide a problem set in `README.html` with a worked-solution
+rubric the learner is graded against. Answers may be prose, ASCII math, or a photo of
+paper work — the rubric describes the reasoning steps that must appear.
 
 ## `course.md` (fill in after research)
 
