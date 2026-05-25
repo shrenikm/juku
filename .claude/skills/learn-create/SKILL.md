@@ -54,7 +54,10 @@ Follow these steps in order. Step 3 is a hard gate.
    ordered `Module -> Lesson -> Concept` outline (basics to the target depth).
    Present it to the user. They add, cut, or reorder. **Do NOT generate any rubrics,
    lessons, assignments, or files until the user explicitly approves the outline.**
-   This gate prevents wasted generation on a wrong-shaped course.
+   This gate prevents wasted generation on a wrong-shaped course. The curriculum is a
+   **prerequisite DAG**: each concept declares the concepts it directly builds on;
+   keep `order_index` topologically consistent so every prerequisite appears earlier
+   (lower `order_index`) than the concepts that depend on it.
 
 4. **Scaffold.** Once approved, create the directory skeleton:
    `juku scaffold <slug> --title "<title>" --domain <domain>`
@@ -96,7 +99,14 @@ Follow these steps in order. Step 3 is a hard gate.
      `env/environment.yml` — set its Python to the version you researched (do NOT
      leave the scaffold's placeholder default) and pin deps with `==`. Leave the
      scaffolded `learner-notes.md` as-is — `/study` appends to it later.
-   - Write `manifest.json` — the registration artifact (see templates).
+   - Write `manifest.json` — the registration artifact (see templates). Include a
+     `prerequisites` list for every concept: root concepts use `[]`; others list the
+     keys of concepts they directly depend on. Prerequisites must reference existing
+     keys in the same course and the graph must be acyclic with no self-loops.
+   - For each software assignment, ALSO write a `check.json` next to `starter.py`
+     and `test_solution.py` containing the language-agnostic validation spec
+     (`language`, `env`, `check`, `cleanup`). `/study` uses this to run and grade
+     the assignment — see templates for the exact format and a non-Python example.
 
 6. **Register.** Run `juku register courses/<slug>/manifest.json`. Then verify with
    `juku status <slug>` (concepts listed, all `not_started`) and `juku next <slug>`
@@ -133,7 +143,7 @@ You then write (scaffold does NOT create these):
   modules/NN-<slug>/concepts.md              rubrics + resources, ALL modules (internal md)
   modules/01-<slug>/lesson.html              Module 1 only (learner-facing HTML)
   modules/01-<slug>/assignments/<key>/       Module 1 only:
-    README.html, starter.py, test_solution.py
+    README.html, starter.py, test_solution.py, check.json
 ```
 
 `manifest.json` is the machine source of truth for registration; `concepts.md` holds
@@ -171,3 +181,7 @@ modules (the hard gate walks concepts in that order).
 - **Bad `order_index`.** `juku register` requires unique, positive `order_index`
   values (it rejects duplicates and anything `<= 0`). Use a contiguous global `1..N`
   sequence in curriculum order — no duplicates, no zeros/negatives.
+- **Omitting prerequisites or check.json.** Every concept in `manifest.json` needs a
+  `prerequisites` list (use `[]` for roots); every software assignment directory needs
+  a `check.json` so `/study` can validate it language-agnostically without exposing
+  the test validator to the learner.
