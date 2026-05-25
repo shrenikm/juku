@@ -30,11 +30,15 @@ def _store(db: Path) -> Store:
 
 def _parse_now(value: str | None) -> datetime.datetime:
     """
-    Return the provided ISO-8601 datetime or the current UTC time.
+    Return the provided ISO-8601 datetime normalized to UTC, or the current
+    UTC time.
     """
-    if value:
-        return datetime.datetime.fromisoformat(value)
-    return datetime.datetime.now(datetime.UTC)
+    if value is None:
+        return datetime.datetime.now(datetime.UTC)
+    parsed = datetime.datetime.fromisoformat(value)
+    if parsed.tzinfo is None:
+        return parsed.replace(tzinfo=datetime.UTC)
+    return parsed.astimezone(datetime.UTC)
 
 
 def _load_manifest(path: Path) -> tuple[CourseMeta, list[Concept]]:

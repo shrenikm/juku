@@ -83,3 +83,24 @@ def test_grade_unknown_concept_raises(tmp_path):
     with pytest.raises(ConceptNotFoundError):
         store.grade("pytorch", "does.not.exist", Rating.GOOD, NOW)
     store.close()
+
+
+def test_again_after_mastered_demotes_to_learning(tmp_path):
+    store = _store(tmp_path)
+    store.grade("pytorch", "tensors.creation", Rating.GOOD, NOW)
+    later = NOW + datetime.timedelta(days=5)
+    state = store.grade("pytorch", "tensors.creation", Rating.AGAIN, later)
+    assert state.status is MasteryStatus.LEARNING
+    # A demoted concept resurfaces through the gate, never the due queue.
+    assert store.next_unmastered("pytorch").key == "tensors.creation"
+    far_future = later + datetime.timedelta(days=3650)
+    assert store.due_concepts(far_future) == []
+    store.close()
+
+
+def test_hard_marks_mastered(tmp_path):
+    store = _store(tmp_path)
+    state = store.grade("pytorch", "tensors.creation", Rating.HARD, NOW)
+    assert state.status is MasteryStatus.MASTERED
+    assert state.schedule.due is not None and state.schedule.due > NOW
+    store.close()
