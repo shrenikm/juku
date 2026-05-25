@@ -1,4 +1,4 @@
-from juku.enums import DomainType, MasteryStatus, ReviewGrade
+from juku.enums import DomainType, MasteryStatus, Rating
 
 
 def test_domain_type_values():
@@ -13,11 +13,23 @@ def test_mastery_status_values():
     assert MasteryStatus.MASTERED.value == "mastered"
 
 
-def test_review_grade_from_result_string():
-    assert ReviewGrade.from_result("pass") is ReviewGrade.PASS
-    assert ReviewGrade.from_result("fail") is ReviewGrade.FAIL
+def test_rating_values_match_fsrs():
+    import fsrs
+
+    assert Rating.AGAIN.value == fsrs.Rating.Again.value == 1
+    assert Rating.HARD.value == fsrs.Rating.Hard.value == 2
+    assert Rating.GOOD.value == fsrs.Rating.Good.value == 3
+    assert Rating.EASY.value == fsrs.Rating.Easy.value == 4
 
 
-def test_review_grade_from_result_normalizes_whitespace_and_case():
-    assert ReviewGrade.from_result("  PASS  ") is ReviewGrade.PASS
-    assert ReviewGrade.from_result("Fail") is ReviewGrade.FAIL
+def test_rating_from_result_string():
+    assert Rating.from_result("again") is Rating.AGAIN
+    assert Rating.from_result("good") is Rating.GOOD
+    assert Rating.from_result("  EASY  ") is Rating.EASY
+
+
+def test_rating_is_mastered():
+    assert Rating.AGAIN.is_mastered() is False
+    assert Rating.HARD.is_mastered() is True
+    assert Rating.GOOD.is_mastered() is True
+    assert Rating.EASY.is_mastered() is True
