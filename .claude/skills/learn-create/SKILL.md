@@ -26,11 +26,8 @@ that bar: they must demand deep conceptual mastery, not surface recall.
 Follow these steps in order. Step 3 is a hard gate.
 
 1. **Scope interview.** Ask the user: the topic, their prior knowledge, the depth
-   target (default: expert), confirm the domain (`theory` / `software` / `other` —
-   infer it from the topic and confirm), and **whether the course should be committed
-   to their repo or kept local-only**. Capture that choice as `<scope>` (committed or
-   local) — it routes the directory and the state store below. Keep it to a few
-   questions.
+   target (default: expert), and confirm the domain (`theory` / `software` /
+   `other` — infer it from the topic and confirm). Keep it to a few questions.
 
 2. **Research pass.** Use WebSearch / WebFetch to find current best practices, the
    latest stable versions / APIs, canonical learning resources, and common
@@ -44,15 +41,13 @@ Follow these steps in order. Step 3 is a hard gate.
    lessons, assignments, or files until the user explicitly approves the outline.**
    This gate prevents wasted generation on a wrong-shaped course.
 
-4. **Scaffold.** Once approved, create the directory skeleton (slug is kebab-case,
-   e.g. `basic-python`). Route by `<scope>`:
-   - committed: `juku scaffold <slug> --title "<title>" --domain <domain>`
-     → creates `courses/<slug>/`.
-   - local: `juku scaffold <slug> --title "<title>" --domain <domain> --courses-dir local`
-     → creates `local/<slug>/` (gitignored).
-
-   Run all `juku` commands from the project root — `scaffold`/`register` use paths
-   relative to the working directory (`./courses` or `./local`, and `./.juku/`).
+4. **Scaffold.** Once approved, create the directory skeleton:
+   `juku scaffold <slug> --title "<title>" --domain <domain>`
+   (slug is kebab-case, e.g. `basic-python`.) This creates `courses/<slug>/` with
+   placeholder files you will fill in. Run all `juku` commands from the project root
+   — `scaffold` writes to `./courses/` and `register` uses `./.juku/state.db` by
+   default. Course content and all learning state are private: `courses/` and
+   `.juku/` are gitignored and never committed.
 
 5. **Generate (in tiers).**
    - **For ALL modules:** write each module's `concepts.md` — every concept gets a
@@ -72,24 +67,15 @@ Follow these steps in order. Step 3 is a hard gate.
      Leave the scaffolded `learner-notes.md` as-is — `/study` appends to it later.
    - Write `manifest.json` — the registration artifact (see templates).
 
-6. **Register.** Route by `<scope>` — `<dir>` is `courses` (committed) or `local`,
-   and local courses take `--local` on every command so they use the gitignored
-   local store:
-   - committed: `juku register courses/<slug>/manifest.json`
-   - local: `juku register local/<slug>/manifest.json --local`
-
-   Then verify (add `--local` for local courses): `juku status <slug>` (concepts
-   listed, all `not_started`) and `juku next <slug>` (returns the first concept).
-   Finally, *offer* (do not force) to create the conda env:
-   `conda env create -f <dir>/<slug>/env/environment.yml`.
+6. **Register.** Run `juku register courses/<slug>/manifest.json`. Then verify with
+   `juku status <slug>` (concepts listed, all `not_started`) and `juku next <slug>`
+   (returns the first concept). Finally, *offer* (do not force) to create the conda
+   env: `conda env create -f courses/<slug>/env/environment.yml`.
 
 See `references/templates.md` for the exact file formats (concepts.md rubric,
 assignment layout, manifest.json).
 
 ## File layout
-
-The course root is `courses/<slug>/` for committed courses or `local/<slug>/` for
-local-only ones (shown below as `courses/<slug>/`).
 
 `juku scaffold` creates the skeleton (you fill these in):
 ```

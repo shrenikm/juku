@@ -8,6 +8,11 @@
 
 **Tech Stack:** Python 3.12, Typer, sqlite3, pytest, Ruff.
 
+**Status:** SUPERSEDED (2026-05-25) — implemented then reverted. The project now
+keeps all courses/progress private (gitignored) and commits only the engine; the
+per-course commit choice was dropped. See
+`docs/superpowers/specs/2026-05-25-juku-private-courses-decision.md`.
+
 **Spec:** `docs/superpowers/specs/2026-05-25-juku-course-commit-choice-design.md`
 
 ---

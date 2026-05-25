@@ -1,7 +1,10 @@
 # Juku — Committed vs Local Courses: Design
 
 Date: 2026-05-25
-Status: Approved (design); pending implementation planning
+Status: SUPERSEDED (2026-05-25). The project decided to open-source only the engine
+and keep ALL course content and progress private (gitignored) by default, so the
+per-course committed-vs-local distinction was dropped and its implementation
+reverted. See `docs/superpowers/specs/2026-05-25-juku-private-courses-decision.md`.
 
 ## Purpose
 
