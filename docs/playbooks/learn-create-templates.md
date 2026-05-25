@@ -31,8 +31,8 @@ concepts with no dependencies use `[]`.
 
 ## `modules/NN-<module-slug>/concepts.md` (rubrics + resources — ALL modules)
 
-One section per concept in the module. The mastery rubric is the hard gate `/study`
-enforces, so make the criteria explicit and checkable.
+One section per concept in the module. The mastery rubric is the hard gate the study
+playbook enforces, so make the criteria explicit and checkable.
 
 ```markdown
 # Module 1: Fundamentals
@@ -106,13 +106,14 @@ print(nums[-1])  # 30</code></pre>
 </html>
 ```
 
-(Later modules' `lesson.html` files are generated just-in-time by `/study`.)
+(Later modules' `lesson.html` files are generated just-in-time by the study playbook.)
 
 ## Software assignment — `modules/01-<module-slug>/assignments/<concept-key>/`
 
-A runnable exercise with a validator. `/study` runs `test_solution.py` against the
-learner's edited `starter.py` and does not reveal the validator's contents during the
-exercise (not OS-hidden — the learner works from `README.html` + `starter.py`).
+A runnable exercise with a validator. The study playbook runs `test_solution.py`
+against the learner's edited `starter.py` and does not reveal the validator's contents
+during the exercise (not OS-hidden — the learner works from `README.html` +
+`starter.py`).
 
 `README.html` (the task prompt, as HTML):
 ```html
@@ -160,8 +161,8 @@ def test_no_second():
     assert second_largest([7, 7]) is None
 ```
 
-`check.json` (language-agnostic validation spec — `/study` reads this to know how to
-validate the assignment):
+`check.json` (language-agnostic validation spec — the study playbook reads this to
+know how to validate the assignment):
 ```json
 {
   "language": "python",
@@ -187,8 +188,8 @@ Non-Python example (Rust — `env` is `none` because `cargo` manages its own too
 {"language": "rust", "env": "none", "check": "cargo test", "cleanup": ["target/"]}
 ```
 
-`/study` reads `check.json`, runs the `check` command in the declared `env`, and never
-reveals the file contents or the test validator to the learner.
+The study playbook reads `check.json`, runs the `check` command in the declared `env`,
+and never reveals the file contents or the test validator to the learner.
 
 ## Theory assignment (domain = theory)
 
