@@ -225,3 +225,72 @@ def test_scaffold_command_existing_exits_1(tmp_path):
     ]
     assert runner.invoke(app, args).exit_code == 0
     assert runner.invoke(app, args).exit_code == 1
+
+
+def _manifest_with_prereqs(tmp_path: Path, concepts: list) -> Path:
+    path = tmp_path / "pre.json"
+    path.write_text(
+        json.dumps(
+            {
+                "slug": "pre",
+                "title": "Pre",
+                "domain": "software",
+                "freshness_date": "2026-05-25",
+                "concepts": concepts,
+            }
+        )
+    )
+    return path
+
+
+def test_register_with_prerequisites_and_available(tmp_path):
+    db = tmp_path / "state.db"
+    manifest = _manifest_with_prereqs(
+        tmp_path,
+        [
+            {"key": "a", "title": "A", "order_index": 1, "prerequisites": []},
+            {"key": "b", "title": "B", "order_index": 2, "prerequisites": ["a"]},
+        ],
+    )
+    assert (
+        runner.invoke(app, ["register", str(manifest), "--db", str(db)]).exit_code == 0
+    )
+    out = runner.invoke(app, ["available", "pre", "--db", str(db)]).stdout
+    assert out.split() == ["a"]
+    nxt = runner.invoke(app, ["next", "pre", "--db", str(db)]).stdout
+    assert nxt.strip() == "a"
+
+
+def test_register_unknown_prerequisite_exits_1(tmp_path):
+    db = tmp_path / "state.db"
+    manifest = _manifest_with_prereqs(
+        tmp_path,
+        [{"key": "a", "title": "A", "order_index": 1, "prerequisites": ["zzz"]}],
+    )
+    assert (
+        runner.invoke(app, ["register", str(manifest), "--db", str(db)]).exit_code == 1
+    )
+
+
+def test_register_self_prerequisite_exits_1(tmp_path):
+    db = tmp_path / "state.db"
+    manifest = _manifest_with_prereqs(
+        tmp_path, [{"key": "a", "title": "A", "order_index": 1, "prerequisites": ["a"]}]
+    )
+    assert (
+        runner.invoke(app, ["register", str(manifest), "--db", str(db)]).exit_code == 1
+    )
+
+
+def test_register_cyclic_prerequisites_exits_1(tmp_path):
+    db = tmp_path / "state.db"
+    manifest = _manifest_with_prereqs(
+        tmp_path,
+        [
+            {"key": "a", "title": "A", "order_index": 1, "prerequisites": ["b"]},
+            {"key": "b", "title": "B", "order_index": 2, "prerequisites": ["a"]},
+        ],
+    )
+    assert (
+        runner.invoke(app, ["register", str(manifest), "--db", str(db)]).exit_code == 1
+    )

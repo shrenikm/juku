@@ -61,9 +61,47 @@ def _validate_concepts(concepts: list[Concept]) -> None:
         raise ManifestError("manifest has duplicate order_index values")
 
 
-def _load_manifest(path: Path) -> tuple[CourseMeta, list[Concept]]:
+def _validate_prerequisites(
+    concepts: list[Concept], prerequisites: dict[str, list[str]]
+) -> None:
     """
-    Read and validate a course manifest into a CourseMeta and concepts.
+    Validate the prerequisite graph: known keys, no self-loops, acyclic.
+    """
+    keys = {c.key for c in concepts}
+    for key, prereq_keys in prerequisites.items():
+        if key not in keys:
+            raise ManifestError(f"unknown prerequisite source key '{key}'")
+        for prereq_key in prereq_keys:
+            if prereq_key == key:
+                raise ManifestError(f"concept '{key}' lists itself as a prerequisite")
+            if prereq_key not in keys:
+                raise ManifestError(f"unknown prerequisite key '{prereq_key}'")
+
+    graph = {c.key: list(prerequisites.get(c.key, [])) for c in concepts}
+    visiting: set[str] = set()
+    done: set[str] = set()
+
+    def _walk(node: str) -> None:
+        visiting.add(node)
+        for nbr in graph.get(node, []):
+            if nbr in visiting:
+                raise ManifestError("prerequisite graph has a cycle")
+            if nbr not in done:
+                _walk(nbr)
+        visiting.discard(node)
+        done.add(node)
+
+    for concept_key in graph:
+        if concept_key not in done:
+            _walk(concept_key)
+
+
+def _load_manifest(
+    path: Path,
+) -> tuple[CourseMeta, list[Concept], dict[str, list[str]]]:
+    """
+    Read and validate a course manifest into a CourseMeta, concepts, and
+    prerequisite adjacency dict.
     """
     try:
         data = json.loads(path.read_text())
@@ -84,10 +122,15 @@ def _load_manifest(path: Path) -> tuple[CourseMeta, list[Concept]]:
             )
             for item in data["concepts"]
         ]
+        prerequisites = {
+            item["key"]: list(item.get("prerequisites", []))
+            for item in data["concepts"]
+        }
     except (KeyError, ValueError, OSError) as exc:
         raise ManifestError(str(exc)) from exc
     _validate_concepts(concepts)
-    return meta, concepts
+    _validate_prerequisites(concepts, prerequisites)
+    return meta, concepts, prerequisites
 
 
 @app.command()
@@ -100,8 +143,8 @@ def register(
     """
     store = _store(db)
     try:
-        meta, concepts = _load_manifest(manifest)
-        store.register_course(meta, concepts)
+        meta, concepts, prerequisites = _load_manifest(manifest)
+        store.register_course(meta, concepts, prerequisites)
         typer.echo(f"registered {meta.slug}: {len(concepts)} concepts")
     except (JukuError, ValueError) as exc:
         typer.echo(f"error: {exc}", err=True)
@@ -145,6 +188,25 @@ def next(
     try:
         concept = store.next_unmastered(course)
         typer.echo(concept.key if concept else "all concepts mastered")
+    except (JukuError, ValueError) as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    finally:
+        store.close()
+
+
+@app.command()
+def available(
+    course: str,
+    db: Path = typer.Option(DEFAULT_DB_PATH),
+) -> None:
+    """
+    Print the concepts whose prerequisites are all mastered.
+    """
+    store = _store(db)
+    try:
+        for concept in store.available_concepts(course):
+            typer.echo(concept.key)
     except (JukuError, ValueError) as exc:
         typer.echo(f"error: {exc}", err=True)
         raise typer.Exit(code=1) from exc

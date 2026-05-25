@@ -16,14 +16,18 @@ date (ISO `YYYY-MM-DD`).
   "domain": "software",
   "freshness_date": "2026-05-25",
   "concepts": [
-    {"key": "fundamentals.variables", "title": "Variables and assignment", "order_index": 1},
-    {"key": "fundamentals.lists", "title": "Lists and indexing", "order_index": 2},
-    {"key": "fundamentals.loops", "title": "for and while loops", "order_index": 3}
+    {"key": "fundamentals.variables", "title": "Variables and assignment", "order_index": 1, "prerequisites": []},
+    {"key": "fundamentals.lists", "title": "Lists and indexing", "order_index": 2, "prerequisites": ["fundamentals.variables"]},
+    {"key": "fundamentals.loops", "title": "for and while loops", "order_index": 3, "prerequisites": ["fundamentals.lists"]}
   ]
 }
 ```
 
 Concept `key` convention: `<module-slug>.<concept-slug>`, unique within the course.
+`prerequisites` references concept keys in the same course; the graph must be acyclic
+(no self-loops, no cycles). Keep `order_index` topologically consistent — prerequisites
+always come earlier (lower `order_index`) than the concepts that depend on them. Root
+concepts with no dependencies use `[]`.
 
 ## `modules/NN-<module-slug>/concepts.md` (rubrics + resources — ALL modules)
 
@@ -155,6 +159,36 @@ def test_no_second():
     assert second_largest([7]) is None
     assert second_largest([7, 7]) is None
 ```
+
+`check.json` (language-agnostic validation spec — `/study` reads this to know how to
+validate the assignment):
+```json
+{
+  "language": "python",
+  "env": "conda:juku-basic-python",
+  "check": "python -m pytest -q test_solution.py",
+  "cleanup": []
+}
+```
+
+Fields:
+- `language` — informational label; does not control execution.
+- `env` — the isolated environment in which `check` is run. Use `conda:<name>` for
+  Python environments, a build-dir scheme for compiled languages (e.g. a temp
+  directory seeded from the assignment dir), or `none` when the language toolchain
+  needs no special environment setup.
+- `check` — the language-appropriate command run inside the assignment directory; exit
+  code 0 means the assignment passes, any non-zero code means failure.
+- `cleanup` — list of transient artifacts to delete after each run (e.g. `"build/"`
+  for compiled outputs). Leave `[]` when nothing needs cleaning.
+
+Non-Python example (Rust — `env` is `none` because `cargo` manages its own toolchain):
+```json
+{"language": "rust", "env": "none", "check": "cargo test", "cleanup": ["target/"]}
+```
+
+`/study` reads `check.json`, runs the `check` command in the declared `env`, and never
+reveals the file contents or the test validator to the learner.
 
 ## Theory assignment (domain = theory)
 
