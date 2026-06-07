@@ -9,10 +9,20 @@ mastered, with FSRS spaced repetition for long-term retention. The `juku` Python
 is the bookkeeping engine — it manages state, FSRS scheduling, and course registration.
 You run it; the user never types it. To discover what it can do, run `juku --help`.
 
-## Private data
+## Course lanes and privacy
 
-`courses/` and `.juku/` are gitignored. Never commit learner data, course content,
-or anything under those directories.
+Each course is created in one of two lanes (the learner is asked at creation;
+**private is the default**):
+
+- **Private (default):** content under `courses/<slug>/`, state in `.juku/state.db` —
+  both gitignored, never committed. This is personal learning data.
+- **Committed (opt-in):** content under `committed/<slug>/`, state in
+  `.juku/committed.db` — both tracked, versioned with the repo.
+
+Carry the lane through every `juku` command: committed courses take `--committed` on
+the per-course commands (`register`, `status`, `next`, `available`, `grade`, `reset`);
+`juku due` spans both lanes automatically. Never commit anything under `courses/` or
+`.juku/state.db`.
 
 ## Binding law
 

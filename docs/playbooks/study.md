@@ -15,14 +15,33 @@ gauntlet (§2), no hints before a genuine attempt (§3), strict grading (§4), y
 the toolchain and cleanup (§7), material is HTML not chat (§8), verified references
 only (§9). Read it before acting.
 
+## Course lanes (private vs committed)
+
+A course lives in one of two lanes, fixed at creation, which determines where its
+state is stored:
+
+| Lane | Content dir | State DB | Per-course `juku` flag |
+|------|-------------|----------|------------------------|
+| **private** (default) | `courses/<slug>/` | `.juku/state.db` | (none) |
+| **committed** | `committed/<slug>/` | `.juku/committed.db` | `--committed` |
+
+Infer the lane from where the course content lives: if it is under `committed/<slug>/`,
+pass `--committed` to EVERY per-course command (`status`, `next`, `available`, `grade`,
+`reset`); for `courses/<slug>/` pass nothing. `juku due` is cross-lane — it scans both
+stores automatically and needs no flag. Getting this wrong reads or writes the wrong
+store, so determine the lane first and carry the flag through the whole session.
+
 ## Session entry
 
-1. Identify the course from context or ask ("which course?") if ambiguous.
+1. Identify the course from context or ask ("which course?") if ambiguous, and note
+   its lane (see above) so every command below carries the right flag.
 2. Run `juku due` — if any concepts are due, handle **focused-recall reviews first**
    (see below); due reviews never block forward progress but must not be skipped.
-3. List available concepts: `juku available <course>` (all concepts whose prerequisites
-   are mastered). Suggest the first (`juku next <course>`) but let the learner pick
-   any available one conversationally. **Never offer a concept with unmet prerequisites.**
+   (`due` spans both lanes; no flag needed.)
+3. List available concepts: `juku available <course>` (add `--committed` for committed
+   courses) — all concepts whose prerequisites are mastered. Suggest the first
+   (`juku next <course>`) but let the learner pick any available one conversationally.
+   **Never offer a concept with unmet prerequisites.**
 
 ## Per-concept mastery loop
 
@@ -75,6 +94,8 @@ performance and record it:
 juku grade <course> <concept> --rating <again|hard|good|easy>
 ```
 
+Add `--committed` for a committed course so the grade lands in the right store.
+
 | Rating | When |
 |--------|------|
 | `again` | Failed or needed the answer explained — NOT mastered; re-teach. |
@@ -124,7 +145,8 @@ Confirm with the user, then run on their behalf:
 juku reset [--course <slug>] [--from-concept <key>]
 ```
 
-No destructive resets without confirmation.
+Add `--committed` when resetting a committed course (a bare `juku reset` clears the
+private store only). No destructive resets without confirmation.
 
 ## Multi-course sessions
 
@@ -133,7 +155,9 @@ unless context makes it obvious.
 
 ## Quick reference
 
-All `juku` commands are run by **you**, never by the user.
+All `juku` commands are run by **you**, never by the user. For a committed course, add
+`--committed` to every per-course command below; `due` is the only exception (it spans
+both lanes).
 
 | Goal | Command |
 |------|---------|
@@ -166,3 +190,7 @@ All `juku` commands are run by **you**, never by the user.
   escalating gauntlet is complete, including the hardest question.
 - **Skipping learner-notes.** Always append after each concept — the JIT generation
   loop depends on this log being current.
+- **Forgetting the `--committed` flag.** A committed course (content under
+  `committed/<slug>/`) needs `--committed` on every per-course command. Without it you
+  silently read or write the private store and the learner's progress is lost or
+  split across two DBs. Only `due` is exempt.
