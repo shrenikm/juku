@@ -11,12 +11,18 @@ etc.).
 
 ## 0. Start from the learner's objectives
 
-Before building a course, you MUST ask the learner what they want from it — a
+Before building a course, the FIRST thing you do — before research, before any
+outline — is ask the learner what they want from it. Learning is seldom the goal in
+itself; there is almost always a "so that". Ask for the concrete objective: a
 specific skill to master, an area to practice, a goal they are working toward, gaps
-to fill. Shape the curriculum, emphasis, depth, and assignments to those objectives.
-If they give none — they want the whole topic, or do not yet know enough to be
-specific — build a thorough, expansive course covering the topic comprehensively.
-Never skip asking.
+to fill. It may be narrow and applied ("learn C++ so I can write a physics engine",
+"NumPy to speed up my data pipeline") or deliberately broad ("all of functional
+programming, comprehensively") — either is a valid objective, but you must elicit
+which it is. Then shape the curriculum, emphasis, depth, and assignments to that
+objective. If they truly give none — they want the whole topic, or do not yet know
+enough to be specific — build a thorough, expansive course covering the topic
+comprehensively. Never skip asking, and never assume the objective; if it was not
+stated, ask.
 
 ## 1. The mastery gate is absolute
 

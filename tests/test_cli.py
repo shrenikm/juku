@@ -25,6 +25,22 @@ def _write_manifest(tmp_path: Path) -> Path:
     return path
 
 
+def _write_named_manifest(tmp_path: Path, slug: str) -> Path:
+    path = tmp_path / f"{slug}.json"
+    path.write_text(
+        json.dumps(
+            {
+                "slug": slug,
+                "title": slug.title(),
+                "domain": "software",
+                "freshness_date": "2026-05-24",
+                "concepts": [{"key": "c1", "title": "C1", "order_index": 1}],
+            }
+        )
+    )
+    return path
+
+
 def test_register_and_status(tmp_path):
     db = tmp_path / "state.db"
     manifest = _write_manifest(tmp_path)
@@ -294,3 +310,75 @@ def test_register_cyclic_prerequisites_exits_1(tmp_path):
     assert (
         runner.invoke(app, ["register", str(manifest), "--db", str(db)]).exit_code == 1
     )
+
+
+def test_register_committed_uses_committed_db(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    manifest = _write_manifest(tmp_path)
+    result = runner.invoke(app, ["register", str(manifest), "--committed"])
+    assert result.exit_code == 0
+    assert (tmp_path / ".juku" / "committed.db").exists()
+    assert not (tmp_path / ".juku" / "state.db").exists()
+
+    seen_committed = runner.invoke(app, ["status", "pytorch", "--committed"])
+    assert seen_committed.exit_code == 0
+    assert "tensors.creation" in seen_committed.stdout
+
+    seen_private = runner.invoke(app, ["status", "pytorch"])
+    assert seen_private.exit_code == 1
+
+
+def test_db_overrides_committed(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    explicit = tmp_path / "explicit.db"
+    manifest = _write_manifest(tmp_path)
+    result = runner.invoke(
+        app, ["register", str(manifest), "--committed", "--db", str(explicit)]
+    )
+    assert result.exit_code == 0
+    assert explicit.exists()
+    assert not (tmp_path / ".juku" / "committed.db").exists()
+
+
+def test_due_merges_private_and_committed(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    private = _write_named_manifest(tmp_path, "privatecourse")
+    committed = _write_named_manifest(tmp_path, "committedcourse")
+    runner.invoke(app, ["register", str(private)])
+    runner.invoke(app, ["register", str(committed), "--committed"])
+    runner.invoke(
+        app,
+        [
+            "grade",
+            "privatecourse",
+            "c1",
+            "--rating",
+            "good",
+            "--now",
+            "2026-05-24T12:00:00+00:00",
+        ],
+    )
+    runner.invoke(
+        app,
+        [
+            "grade",
+            "committedcourse",
+            "c1",
+            "--rating",
+            "good",
+            "--committed",
+            "--now",
+            "2026-05-24T12:00:00+00:00",
+        ],
+    )
+    out = runner.invoke(app, ["due", "--now", "2036-01-01T00:00:00+00:00"]).stdout
+    assert "privatecourse:c1" in out
+    assert "committedcourse:c1" in out
+
+
+def test_due_does_not_create_missing_committed_db(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    manifest = _write_manifest(tmp_path)
+    runner.invoke(app, ["register", str(manifest)])
+    runner.invoke(app, ["due", "--now", "2036-01-01T00:00:00+00:00"])
+    assert not (tmp_path / ".juku" / "committed.db").exists()

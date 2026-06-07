@@ -31,13 +31,20 @@ Three Constitution rules shape what you produce here:
 
 Follow these steps in order. Step 3 is a hard gate.
 
-1. **Scope interview.** Ask the user: the topic, their prior knowledge, the depth
-   target (default: expert), and confirm the domain (`theory` / `software` /
-   `other` — infer it from the topic and confirm). You MUST also ask for their
-   **specific objectives** — something they want to master, practice, or a goal they
-   are working toward (Constitution §0). Shape the curriculum, emphasis, and
-   assignments to those objectives. If they give none, build a thorough, expansive
-   course covering the topic comprehensively. Keep it to a few questions.
+1. **Scope interview — lead with the objective.** Your FIRST question is always the
+   learner's **objective** (Constitution §0): learning is seldom the goal in itself,
+   so ask what they want to *do* with this. Unless they have already stated it,
+   you MUST ask before anything else — never assume it. Probe for the concrete "so
+   that": a specific skill, an application, a project, a goal they are working toward,
+   or gaps to fill. The objective may be narrow and applied ("learn C++ so I can
+   write a physics engine", "Pandas to clean my survey data") or deliberately broad
+   ("all of functional programming, comprehensively") — both are valid, but you must
+   find out which. Then ask the rest: prior knowledge, depth target (default:
+   expert), and confirm the domain (`theory` / `software` / `other` — infer it from
+   the topic and confirm). Shape the curriculum, emphasis, depth, and assignments to
+   the stated objective. If they genuinely give none, build a thorough, expansive
+   course covering the topic comprehensively. Keep it to a few questions, but the
+   objective question is non-negotiable.
 
 2. **Research pass.** Use WebSearch / WebFetch to find current best practices, the
    latest stable versions / APIs, canonical learning resources, and common
@@ -56,13 +63,25 @@ Follow these steps in order. Step 3 is a hard gate.
    keep `order_index` topologically consistent so every prerequisite appears earlier
    (lower `order_index`) than the concepts that depend on it.
 
-4. **Scaffold.** Once approved, create the directory skeleton:
-   `juku scaffold <slug> --title "<title>" --domain <domain>`
-   (slug is kebab-case, e.g. `basic-python`.) This creates `courses/<slug>/` with
-   placeholder files you will fill in. Run all `juku` commands from the project root
-   — `scaffold` writes to `./courses/` and `register` uses `./.juku/state.db` by
-   default. Course content and all learning state are private: `courses/` and
-   `.juku/` are gitignored and never committed.
+4. **Ask the privacy choice, then scaffold.** Once the curriculum is approved, ask
+   the learner one logistics question: **"Keep this course private (local-only,
+   gitignored), or commit it to your repo (versioned)?"** Default to **private** —
+   course content and progress contain personal learning data, so private is the
+   safe default; committing is an explicit opt-in. The answer picks the **lane** the
+   course's content and state live in, and you carry it through register and the whole
+   study lifecycle:
+
+   | Lane | Content dir | State DB | Git |
+   |------|-------------|----------|-----|
+   | **private** (default) | `courses/<slug>/` | `.juku/state.db` | gitignored |
+   | **committed** (opt-in) | `committed/<slug>/` | `.juku/committed.db` | tracked |
+
+   Then create the directory skeleton (slug is kebab-case, e.g. `basic-python`).
+   Run all `juku` commands from the project root.
+   - **Private:** `juku scaffold <slug> --title "<title>" --domain <domain>`
+     (writes to `./courses/<slug>/`).
+   - **Committed:** `juku scaffold <slug> --title "<title>" --domain <domain> --courses-dir committed`
+     (writes to `./committed/<slug>/`).
 
 5. **Generate (in tiers).** Module directories are `modules/NN-<module-slug>/` where
    `NN` is the zero-padded module number in curriculum order (`01`, `02`, ...) and
@@ -107,9 +126,15 @@ Follow these steps in order. Step 3 is a hard gate.
      and grade the assignment — see `docs/playbooks/learn-create-templates.md` for
      the exact format and a non-Python example.
 
-6. **Register.** Run `juku register courses/<slug>/manifest.json`. Then verify with
-   `juku status <slug>` (concepts listed, all `not_started`) and `juku next <slug>`
-   (returns the first concept).
+6. **Register (into the chosen lane).** Pass `--committed` for committed courses;
+   omit it for private ones (the default store). Use the same flag when verifying.
+   - **Private:** `juku register courses/<slug>/manifest.json`, then
+     `juku status <slug>` and `juku next <slug>`.
+   - **Committed:** `juku register committed/<slug>/manifest.json --committed`, then
+     `juku status <slug> --committed` and `juku next <slug> --committed`.
+
+   Verify the concepts are listed and all `not_started`, and that `next` returns the
+   first concept.
 
 7. **Validate Module 1 assignments (you own the toolchain, §7).** For software
    courses, create the course's isolated conda env
@@ -124,6 +149,10 @@ See `docs/playbooks/learn-create-templates.md` for the exact file formats (conce
 rubric, assignment layout, manifest.json).
 
 ## File layout
+
+The course root is `courses/<slug>/` for private courses or `committed/<slug>/` for
+committed ones (the lane chosen in Step 4); the internal structure is identical. The
+paths below show the private lane.
 
 `juku scaffold` creates the skeleton (you fill these in):
 ```
@@ -152,6 +181,9 @@ the internal (agent-facing) rubric prose. Learner-facing material — `index.htm
 modules (the hard gate walks concepts in that order).
 
 ## Quick reference
+
+For committed courses, scaffold with `--courses-dir committed`, register with
+`--committed`, and substitute `committed/` for `courses/` in every path below.
 
 | Need | Do |
 |------|----|
@@ -185,3 +217,10 @@ modules (the hard gate walks concepts in that order).
   `prerequisites` list (use `[]` for roots); every software assignment directory needs
   a `check.json` so the study playbook can validate it language-agnostically without
   exposing the test validator to the learner.
+- **Not asking the objective first.** Constitution §0 is non-negotiable: elicit the
+  concrete objective before research or outlining unless the learner already stated
+  it. Never assume it.
+- **Mismatched lane.** A committed course must be scaffolded under `committed/`,
+  registered with `--committed`, and queried with `--committed` everywhere. Mixing a
+  `committed/<slug>/` content dir with a private (`state.db`) registration — or vice
+  versa — strands the course's state in the wrong store.

@@ -10,10 +10,10 @@ from pathlib import Path
 
 import typer
 
-from juku.constants import DEFAULT_DB_PATH
+from juku.constants import COMMITTED_DB_PATH, DEFAULT_DB_PATH
 from juku.enums import DomainType, Rating
 from juku.exceptions import JukuError, ManifestError
-from juku.models import Concept, CourseMeta
+from juku.models import Concept, ConceptState, CourseMeta
 from juku.scaffold import scaffold_course
 from juku.store import Store
 
@@ -27,6 +27,18 @@ def _store(db: Path) -> Store:
     store = Store(db)
     store.init_schema()
     return store
+
+
+def _resolve_db(db: Path | None, committed: bool) -> Path:
+    """
+    Pick the state DB: an explicit --db wins, else the committed or private store.
+
+    Private learning state lives in DEFAULT_DB_PATH (gitignored); courses the
+    learner chose to version live in COMMITTED_DB_PATH (tracked).
+    """
+    if db is not None:
+        return db
+    return COMMITTED_DB_PATH if committed else DEFAULT_DB_PATH
 
 
 def _parse_now(value: str | None) -> datetime.datetime:
@@ -136,12 +148,13 @@ def _load_manifest(
 @app.command()
 def register(
     manifest: Path,
-    db: Path = typer.Option(DEFAULT_DB_PATH),
+    db: Path | None = typer.Option(None),
+    committed: bool = typer.Option(False, "--committed"),
 ) -> None:
     """
     Register a course and its concepts from a JSON manifest.
     """
-    store = _store(db)
+    store = _store(_resolve_db(db, committed))
     try:
         meta, concepts, prerequisites = _load_manifest(manifest)
         store.register_course(meta, concepts, prerequisites)
@@ -156,12 +169,13 @@ def register(
 @app.command()
 def status(
     course: str,
-    db: Path = typer.Option(DEFAULT_DB_PATH),
+    db: Path | None = typer.Option(None),
+    committed: bool = typer.Option(False, "--committed"),
 ) -> None:
     """
     Print the mastery status of every concept in a course.
     """
-    store = _store(db)
+    store = _store(_resolve_db(db, committed))
     try:
         for state in store.concept_states(course):
             due_str = state.schedule.due.isoformat() if state.schedule.due else "-"
@@ -179,12 +193,13 @@ def status(
 @app.command()
 def next(
     course: str,
-    db: Path = typer.Option(DEFAULT_DB_PATH),
+    db: Path | None = typer.Option(None),
+    committed: bool = typer.Option(False, "--committed"),
 ) -> None:
     """
     Print the next unmastered concept for a course.
     """
-    store = _store(db)
+    store = _store(_resolve_db(db, committed))
     try:
         concept = store.next_unmastered(course)
         typer.echo(concept.key if concept else "all concepts mastered")
@@ -198,12 +213,13 @@ def next(
 @app.command()
 def available(
     course: str,
-    db: Path = typer.Option(DEFAULT_DB_PATH),
+    db: Path | None = typer.Option(None),
+    committed: bool = typer.Option(False, "--committed"),
 ) -> None:
     """
     Print the concepts whose prerequisites are all mastered.
     """
-    store = _store(db)
+    store = _store(_resolve_db(db, committed))
     try:
         for concept in store.available_concepts(course):
             typer.echo(concept.key)
@@ -219,13 +235,14 @@ def grade(
     course: str,
     concept: str,
     rating: str = typer.Option(..., help="again, hard, good, or easy"),
-    db: Path = typer.Option(DEFAULT_DB_PATH),
+    db: Path | None = typer.Option(None),
+    committed: bool = typer.Option(False, "--committed"),
     now: str | None = typer.Option(None),
 ) -> None:
     """
     Record a review outcome for a concept.
     """
-    store = _store(db)
+    store = _store(_resolve_db(db, committed))
     try:
         state = store.grade(
             course, concept, Rating.from_result(rating), _parse_now(now)
@@ -240,33 +257,47 @@ def grade(
 
 @app.command()
 def due(
-    db: Path = typer.Option(DEFAULT_DB_PATH),
+    db: Path | None = typer.Option(None),
     now: str | None = typer.Option(None),
 ) -> None:
     """
     Print all concepts due for review on or before now.
+
+    Reviews span both stores: with no --db, scan the private and committed DBs
+    that exist on disk and merge by due time. An explicit --db queries only that
+    DB. Never create a store file that does not already exist.
     """
-    store = _store(db)
+    moment = _parse_now(now)
+    if db is not None:
+        db_paths = [db]
+    else:
+        db_paths = [p for p in (DEFAULT_DB_PATH, COMMITTED_DB_PATH) if p.exists()]
+    states: list[ConceptState] = []
     try:
-        for state in store.due_concepts(_parse_now(now)):
+        for db_path in db_paths:
+            store = _store(db_path)
+            try:
+                states.extend(store.due_concepts(moment))
+            finally:
+                store.close()
+        for state in sorted(states, key=lambda s: s.schedule.due):
             typer.echo(f"{state.concept.course_slug}:{state.concept.key}")
     except (JukuError, ValueError) as exc:
         typer.echo(f"error: {exc}", err=True)
         raise typer.Exit(code=1) from exc
-    finally:
-        store.close()
 
 
 @app.command()
 def reset(
     course: str | None = typer.Option(None),
     from_concept: str | None = typer.Option(None),
-    db: Path = typer.Option(DEFAULT_DB_PATH),
+    db: Path | None = typer.Option(None),
+    committed: bool = typer.Option(False, "--committed"),
 ) -> None:
     """
     Reset learning state at system, course, or concept scope.
     """
-    store = _store(db)
+    store = _store(_resolve_db(db, committed))
     try:
         store.reset(course_slug=course, from_concept_key=from_concept)
         typer.echo("reset complete")
