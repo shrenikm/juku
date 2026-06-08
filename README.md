@@ -19,17 +19,12 @@ Creates the `juku` conda env and installs the package into it. Please make sure 
 
 ## Use
 
-Talk to your agent naturally. Here are some examples:
+Talk to your agent naturally:
 
-To build a course:
-
-> ```>``` I want to learn about digital signal processing.  
-> ```>``` I'd like to start a course on music theory.
-
-To resume a course or quiz yourself:
-
-> ```>``` Quiz me on digital signal processing.  
-> ```>``` Let's resume music theory.
+| To… | Say something like |
+|------|--------------------|
+| **Build a course** | *"I want to learn about digital signal processing"*, *"Start a course on music theory"* |
+| **Resume / quiz** | *"Quiz me on digital signal processing"*, *"Let's resume music theory"* |
 
 Lessons open as self-contained HTML files.
 
