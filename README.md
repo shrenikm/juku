@@ -3,11 +3,11 @@
   <img src="assets/juku-wordmark-dark.png#gh-dark-mode-only" width="300" alt="Juku">
 </p>
 
-<p align="center"><em>Cram school for one &mdash; an AI professor that won't let you advance until you've truly mastered it.</em></p>
+<p align="center"><em>An unforgiving agent driven tutor.</em></p>
 
 ---
 
-Name a topic. An agent researches it, builds a basics-to-expert course, then teaches and grills you relentlessly &mdash; no skipping ahead until each concept is earned, with [FSRS](https://pypi.org/project/fsrs/) spaced repetition so it lasts. You just talk; the agent runs everything else.
+Given a topic, an agent researches it, builds a basics-to-expert course, then teaches and grills you relentlessly. Uses [FSRS](https://pypi.org/project/fsrs/) for spaced repetition.
 
 ## Setup
 
@@ -24,7 +24,7 @@ Talk to your agent naturally:
 - **"Build me a course on X"** to build a course
 - **"Quiz me on X/ Let's resume X"* to resume a course
 
-Lessons open as self-contained HTML; the chat is for dialogue and getting grilled.
+Lessons open as self-contained HTML files.
 
 ## Under the hood
 
