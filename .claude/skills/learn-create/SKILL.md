@@ -12,3 +12,6 @@ anything. It contains the complete course-creation workflow (scope interview →
 research → curriculum approval → generation → register). The Juku Constitution
 (`docs/juku-constitution.md`) is binding throughout, and
 `docs/playbooks/learn-create-templates.md` has the file-format templates.
+
+**The `juku` CLI lives in the `juku` conda env** (created by `./setup.sh`), not on the
+global PATH. Always run it as `conda run -n juku juku <args>` — never bare `juku`.

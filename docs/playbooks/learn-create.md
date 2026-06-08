@@ -27,6 +27,20 @@ Three Constitution rules shape what you produce here:
 - **§7 — you own the toolchain.** For software courses you set up the isolated env,
   run/build/validate, and clean up — never the user.
 
+## Running the juku CLI
+
+The `juku` CLI is installed in the **`juku` conda env** (created by `./setup.sh` at the
+repo root), NOT on the global PATH. Bare `juku ...` will fail with "command not found".
+Run every `juku` command in this playbook through that env:
+
+```
+conda run -n juku juku <args>
+```
+
+So `juku scaffold ...` is run as `conda run -n juku juku scaffold ...`, `juku register
+...` as `conda run -n juku juku register ...`, and so on. The bare `juku ...` forms shown
+below are shorthand — always prefix them with `conda run -n juku`.
+
 ## Workflow
 
 Follow these steps in order. Step 3 is a hard gate.

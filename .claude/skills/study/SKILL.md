@@ -12,3 +12,6 @@ anything. It contains the complete teaching workflow (session entry, the mastery
 gauntlet, language-agnostic assignment validation, FSRS grading, focused-recall
 reviews, and just-in-time generation). The Juku Constitution
 (`docs/juku-constitution.md`) is binding throughout.
+
+**The `juku` CLI lives in the `juku` conda env** (created by `./setup.sh`), not on the
+global PATH. Always run it as `conda run -n juku juku <args>` — never bare `juku`.

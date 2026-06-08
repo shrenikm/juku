@@ -7,7 +7,12 @@ agent researches it, builds a basics-to-expert course, and acts as an unforgivin
 professor: teaching, drilling, and refusing to advance until each concept is genuinely
 mastered, with FSRS spaced repetition for long-term retention. The `juku` Python CLI
 is the bookkeeping engine — it manages state, FSRS scheduling, and course registration.
-You run it; the user never types it. To discover what it can do, run `juku --help`.
+You run it; the user never types it.
+
+The CLI is installed in the **`juku` conda env** (created by `./setup.sh`), NOT on the
+global PATH — run every command as `conda run -n juku juku <args>`. To discover what it
+can do, run `conda run -n juku juku --help`. Throughout the playbooks the bare `juku ...`
+form is shorthand for `conda run -n juku juku ...`.
 
 ## Course lanes and privacy
 

@@ -15,6 +15,21 @@ gauntlet (§2), no hints before a genuine attempt (§3), strict grading (§4), y
 the toolchain and cleanup (§7), material is HTML not chat (§8), verified references
 only (§9). Read it before acting.
 
+## Running the juku CLI
+
+The `juku` CLI is installed in the **`juku` conda env** (created by `./setup.sh` at the
+repo root), NOT on the global PATH. Bare `juku ...` will fail with "command not found".
+Run every `juku` command in this playbook through that env:
+
+```
+conda run -n juku juku <args>
+```
+
+So `juku due` is run as `conda run -n juku juku due`, `juku grade ...` as
+`conda run -n juku juku grade ...`, and so on. The bare `juku ...` forms shown below are
+shorthand — always prefix them with `conda run -n juku`. (This is the bookkeeping env;
+per-course assignment envs declared in `check.json` are separate.)
+
 ## Course lanes (private vs committed)
 
 A course lives in one of two lanes, fixed at creation, which determines where its
