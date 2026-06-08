@@ -22,7 +22,7 @@ Creates the `juku` conda env and installs the package into it. Please make sure 
 Talk to your agent naturally:
 
 - **"Build me a course on X"** to build a course
-- **"Quiz me on X/ Let's resume X"* to resume a course
+- **"Quiz me on X/ Let's resume X"** to resume a course
 
 Lessons open as self-contained HTML files.
 
