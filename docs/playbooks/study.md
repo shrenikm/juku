@@ -68,12 +68,18 @@ For legacy courses where only `lesson.md` (or `README.md` for assignments) exist
 regenerate it as `lesson.html` / `README.html` per Constitution §8 before opening —
 never teach from the markdown file or the chat.
 
-### 2. Gauntlet (Constitution §1–§6)
+### 2. Gauntlet (Constitution §1–§6, §10)
 Escalating, multi-angle, relentless questioning culminating in at least one extremely
 hard question or task. NO hints, leading questions, or partial answers unless the
 learner has made a genuine, substantive attempt (§3). Grade strictly against the
-concept's rubric — read `modules/<NN>-<slug>/concepts.md` for the concept's mastery
-criteria before grilling. Accept modality-agnostic answers:
+concept's rubric — before grilling, READ both the concept's `lesson.html` and its
+rubric in `modules/<NN>-<slug>/concepts.md` yourself, and grill ONLY within what the
+course actually teaches (the lesson, the rubric, and any reference the course
+explicitly includes). Never test un-taught terms, APIs, or facts; open-ended or
+research-style questions are required only when the concept is deliberately designed
+that way (Constitution §2). If the rubric tests something the lesson never covers, fix
+the course (step 6 below, §10) rather than grilling on the gap. Accept
+modality-agnostic answers:
 - **Software:** code.
 - **Theory:** prose, ASCII math, OS-dictated text, or a photo of paper work.
 
@@ -126,6 +132,18 @@ Append to `courses/<slug>/learner-notes.md`: misconceptions hit, what clicked,
 recurring weak spots. This qualitative log is the primary signal for adaptive JIT
 generation.
 
+### 6. Keep the course current (living document, Constitution §10)
+The course is not frozen. Two cases:
+- **Errors in existing material:** when a lesson is wrong or unclear, the rubric tests
+  something the `lesson.html` never covers, you assumed something "obvious" the material
+  never stated, or the learner points out a mistake — fix the course files themselves
+  (`lesson.html`, `concepts.md`, the assignment, or the reference list), not just the
+  chat or learner-notes. Fix immediately so it persists.
+- **Missing coverage:** if you realize something that *should* be in the course was
+  never covered, flag it to the learner and ASK whether they want it added. Do not
+  silently skip it or silently add it. On yes, write the material and fold it into the
+  progression. Either way, note the decision in learner-notes.
+
 ## Focused-recall reviews (due concepts)
 
 When `juku due` returns concepts, run a focused recall check on each before new
@@ -134,6 +152,11 @@ the full first-time gauntlet. Grade strictly to a rating; a weak answer is `agai
 (demotes the concept; it must be re-earned before the learner advances past it again).
 Record with `juku grade`. Reviews interleave with new learning; they never permanently
 block forward progress, but a demoted concept must be re-earned.
+
+A demoted concept does NOT return through `juku due` (the due queue is mastered-only);
+it re-enters the **gate** (`juku available`/`next`) as an unmastered concept. Prioritize
+re-earning lapsed concepts (status `learning`, seen via `juku status`) before starting
+brand-new ones.
 
 ## Just-in-time generation (later-module concepts)
 
@@ -199,6 +222,15 @@ both lanes).
   lesson body into the terminal.
 - **Citing unverified references.** Every link, book, or paper cited during JIT
   generation must be WebFetch-verified this session (§9).
+- **Grilling outside the course's scope.** Read the `lesson.html` and rubric first and
+  test only what the course teaches; do not quiz un-taught terms or APIs unless the
+  concept is designed to be open-ended (Constitution §2).
+- **Finding a course gap and not fixing it.** When the rubric/lesson is wrong or
+  missing, or the learner flags an omission, update the course file itself — not just
+  the chat (Constitution §10).
+- **Silently skipping (or silently adding) missing coverage.** If the course should
+  cover something it doesn't, flag it and ask the learner before adding it
+  (Constitution §10).
 - **Offering a concept with unmet prerequisites.** Use `juku available` — it already
   filters by mastered prerequisites. Do not manually second-guess it.
 - **Grading before the gauntlet ends.** Run `juku grade` only after the full
