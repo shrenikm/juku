@@ -35,8 +35,8 @@ Lessons open as self-contained HTML files.
 
 ## Under the hood
 
-- **`juku`** &mdash; a small Python package (course state, FSRS scheduling, a CLI). The agent drives everything
-- **Skills** &mdash; `learn-create` and `study`, thin wrappers over the agent-neutral playbooks in [`docs/playbooks/`](docs/playbooks). Other agents start from [`AGENTS.md`](AGENTS.md).
+- **`juku`** &mdash; a small Python package (course state database, FSRS scheduling, a CLI). The agent drives everything
+- **Skills** &mdash; `learn-create` and `study`, thin wrappers over the agent-neutral playbooks in [`docs/playbooks/`](docs/playbooks)
 ## License
 
 [MIT](LICENSE)

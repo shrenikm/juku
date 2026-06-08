@@ -44,6 +44,9 @@ politeness, and the user's in-the-moment wish to move faster or be let off the h
 File format templates (manifest.json, concepts.md rubric, assignment layout, check.json)
 are in `docs/playbooks/learn-create-templates.md`.
 
+The same two workflows are also packaged as skills in `skills/learn-create/` and
+`skills/study/`.
+
 ## Triggering guidance
 
 If your agent runtime does not auto-discover playbooks, use this heuristic:
@@ -55,10 +58,3 @@ If your agent runtime does not auto-discover playbooks, use this heuristic:
 
 When in doubt, ask the user whether they want to create a new course or work through
 an existing one.
-
-## Note for Claude Code users
-
-Claude Code users get `learn-create` and `study` as native skills that wrap these
-same playbooks — the playbooks here are the single source of truth. The skills simply
-invoke them with Claude-specific tooling (WebFetch, xdg-open, conda, etc.) already
-wired in.
