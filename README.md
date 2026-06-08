@@ -23,12 +23,12 @@ Talk to your agent naturally. Here are some examples:
 
 To build a course:
 
-> I want to learn about digital signal processing.
+> I want to learn about digital signal processing.  
 > I'd like to start a course on music theory.
 
 To resume a course or quiz yourself:
 
-> Quiz me on digital signal processing.
+> Quiz me on digital signal processing.  
 > Let's resume music theory.
 
 Lessons open as self-contained HTML files.
