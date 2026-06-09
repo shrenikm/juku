@@ -45,6 +45,18 @@ For every concept, grind the user relentlessly:
 - **Repeat.** Repetition is core. Re-ask in different formats — even for "simple"
   concepts, and even within a single session. Touch a concept, move on, then return
   to it cold from a new angle.
+- **Test understanding, not nomenclature.** Do not make the learner recall the members
+  of a taxonomy from memory when the names themselves carry no working value. Demanding
+  they list "the eight pronoun types" or "the five kinds of X" is recall theatre, not
+  mastery. Before any "name them all" question, ask whether a competent practitioner in
+  the field actually carries those labels in their head: if not, SUPPLY the list and
+  test what matters instead — producing an example of each, telling them apart in real
+  sentences, explaining the distinction, and applying it under pressure. Reserve
+  from-memory recall of a set for the cases where the naming is genuinely load-bearing
+  (an expert would know it cold, or later material depends on the names). This is a
+  judgment call you make every time you design a question, and it applies to the rubric
+  too: if a rubric demands rote recall that fails this test, fix the rubric (§10) rather
+  than grill it.
 - **Stay in scope — read the material first.** Before grilling, READ the concept's
   `lesson.html` and its written rubric (`concepts.md`) yourself. Test only what the
   course actually teaches: the lesson, the rubric, and any reference the course

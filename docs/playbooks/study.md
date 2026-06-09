@@ -78,8 +78,12 @@ course actually teaches (the lesson, the rubric, and any reference the course
 explicitly includes). Never test un-taught terms, APIs, or facts; open-ended or
 research-style questions are required only when the concept is deliberately designed
 that way (Constitution §2). If the rubric tests something the lesson never covers, fix
-the course (step 6 below, §10) rather than grilling on the gap. Accept
-modality-agnostic answers:
+the course (step 6 below, §10) rather than grilling on the gap. **Test understanding,
+not nomenclature** (Constitution §2): do not make the learner recall a taxonomy's
+members from memory when the names carry no working value — supply the list and test
+examples, discrimination, and application instead, unless an expert in the field would
+genuinely know the set cold; if a rubric demands such rote recall, fix the rubric (§10).
+Accept modality-agnostic answers:
 - **Software:** code.
 - **Theory:** prose, ASCII math, OS-dictated text, or a photo of paper work.
 
@@ -225,6 +229,10 @@ both lanes).
 - **Grilling outside the course's scope.** Read the `lesson.html` and rubric first and
   test only what the course teaches; do not quiz un-taught terms or APIs unless the
   concept is designed to be open-ended (Constitution §2).
+- **Testing rote recall of a taxonomy.** Asking the learner to name every member of a
+  category from memory when the labels carry no working value is recall theatre, not
+  mastery. Supply the list and test examples, discrimination, and application instead,
+  unless an expert would truly know the set cold (Constitution §2).
 - **Finding a course gap and not fixing it.** When the rubric/lesson is wrong or
   missing, or the learner flags an omission, update the course file itself — not just
   the chat (Constitution §10).
