@@ -1,7 +1,7 @@
 """
 Command-line interface for Juku state bookkeeping.
 
-This is internal plumbing invoked by Claude, not a user-facing surface.
+This is internal plumbing invoked by the agent, not a user-facing surface.
 """
 
 import datetime

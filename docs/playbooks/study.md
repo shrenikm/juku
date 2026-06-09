@@ -1,6 +1,6 @@
 # Playbook: Studying a course (study)
 
-Agent-neutral playbook. Any agent (Claude, Gemini, Cursor, ...) follows this to teach a juku course. The Juku Constitution (`docs/juku-constitution.md`) is binding.
+Agent-neutral playbook. Any agent follows this to teach a juku course. The Juku Constitution (`docs/juku-constitution.md`) is binding.
 
 ## Overview
 

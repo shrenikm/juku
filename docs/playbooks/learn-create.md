@@ -1,6 +1,6 @@
 # Playbook: Creating a course (learn-create)
 
-Agent-neutral playbook. Any agent (Claude, Gemini, Cursor, ...) follows this to create a juku course. The Juku Constitution (`docs/juku-constitution.md`) is binding.
+Agent-neutral playbook. Any agent follows this to create a juku course. The Juku Constitution (`docs/juku-constitution.md`) is binding.
 
 ## Overview
 

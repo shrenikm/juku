@@ -14,6 +14,12 @@ global PATH — run every command as `conda run -n juku juku <args>`. To discove
 can do, run `conda run -n juku juku --help`. Throughout the playbooks the bare `juku ...`
 form is shorthand for `conda run -n juku juku ...`.
 
+**Always run from the repo root** — the CLI resolves `courses/<slug>/`,
+`committed/<slug>/`, and the `.juku/` state DB relative to the current directory. Running
+a per-course command (`status`, `available`, `next`, `grade`, ...) from inside a course
+dir fails with a bare `error: <course>` and writes a stray empty `.juku/`. Do not `cd`
+into a course dir for `juku` commands.
+
 ## Course lanes and privacy
 
 Each course is created in one of two lanes (the learner is asked at creation;
