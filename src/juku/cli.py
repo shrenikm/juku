@@ -12,7 +12,7 @@ import typer
 
 from juku.constants import COMMITTED_DB_PATH, DEFAULT_DB_PATH
 from juku.enums import DomainType, Rating
-from juku.exceptions import JukuError, ManifestError
+from juku.exceptions import JukuError, ManifestError, StoreNotFoundError
 from juku.models import Concept, ConceptState, CourseMeta
 from juku.scaffold import scaffold_course
 from juku.store import Store
@@ -20,10 +20,16 @@ from juku.store import Store
 app = typer.Typer(help="Juku learning-state bookkeeping.")
 
 
-def _store(db: Path) -> Store:
+def _store(db: Path, *, create: bool = False) -> Store:
     """
     Open a store and ensure its schema exists.
+
+    Read and update commands pass create=False: a missing DB raises instead of
+    creating a stray, empty store from the wrong directory. Only registration
+    legitimately brings a store into being.
     """
+    if not create and not db.exists():
+        raise StoreNotFoundError(db)
     store = Store(db)
     store.init_schema()
     return store
@@ -154,7 +160,7 @@ def register(
     """
     Register a course and its concepts from a JSON manifest.
     """
-    store = _store(_resolve_db(db, committed))
+    store = _store(_resolve_db(db, committed), create=True)
     try:
         meta, concepts, prerequisites = _load_manifest(manifest)
         store.register_course(meta, concepts, prerequisites)
@@ -269,7 +275,7 @@ def due(
     """
     moment = _parse_now(now)
     if db is not None:
-        db_paths = [db]
+        db_paths = [db] if db.exists() else []
     else:
         db_paths = [p for p in (DEFAULT_DB_PATH, COMMITTED_DB_PATH) if p.exists()]
     states: list[ConceptState] = []

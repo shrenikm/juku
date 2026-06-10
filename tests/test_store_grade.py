@@ -1,4 +1,5 @@
 import datetime
+import sqlite3
 
 import pytest
 
@@ -25,11 +26,15 @@ CONCEPTS = [
 ]
 
 
-def _store(tmp_path):
-    store = Store(tmp_path / "state.db")
+def _store_at(db_path):
+    store = Store(db_path)
     store.init_schema()
     store.register_course(META, CONCEPTS)
     return store
+
+
+def _store(tmp_path):
+    return _store_at(tmp_path / "state.db")
 
 
 def test_good_marks_mastered_and_schedules(tmp_path):
@@ -103,4 +108,29 @@ def test_hard_marks_mastered(tmp_path):
     state = store.grade("pytorch", "tensors.creation", Rating.HARD, NOW)
     assert state.status is MasteryStatus.MASTERED
     assert state.schedule.due is not None and state.schedule.due > NOW
+    store.close()
+
+
+def test_grade_self_heals_card_stuck_in_learning_state(tmp_path):
+    # Cards persisted by the old scheduler are parked in the minute-scale Learning
+    # state (fsrs_state=1) with a sub-day due. Grading one under the fixed scheduler
+    # must graduate it to Review (fsrs_state=2) with a day-scale due.
+    db_path = tmp_path / "state.db"
+    store = _store_at(db_path)
+    store.grade("pytorch", "tensors.creation", Rating.GOOD, NOW)
+    store.close()
+
+    con = sqlite3.connect(db_path)
+    con.execute(
+        "UPDATE concept_state SET fsrs_state = 1, step = 0, due = ?",
+        ((NOW + datetime.timedelta(minutes=10)).isoformat(),),
+    )
+    con.commit()
+    con.close()
+
+    store = Store(db_path)
+    later = NOW + datetime.timedelta(days=1)
+    state = store.grade("pytorch", "tensors.creation", Rating.GOOD, later)
+    assert state.schedule.state == 2
+    assert state.schedule.due - later >= datetime.timedelta(days=1)
     store.close()

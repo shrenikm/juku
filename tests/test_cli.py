@@ -382,3 +382,26 @@ def test_due_does_not_create_missing_committed_db(tmp_path, monkeypatch):
     runner.invoke(app, ["register", str(manifest)])
     runner.invoke(app, ["due", "--now", "2036-01-01T00:00:00+00:00"])
     assert not (tmp_path / ".juku" / "committed.db").exists()
+
+
+def test_due_explicit_missing_db_creates_nothing(tmp_path):
+    missing = tmp_path / "nope.db"
+    result = runner.invoke(
+        app, ["due", "--db", str(missing), "--now", "2036-01-01T00:00:00+00:00"]
+    )
+    assert result.exit_code == 0
+    assert not missing.exists()
+
+
+def test_read_command_missing_db_creates_nothing(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    result = runner.invoke(app, ["status", "whatever"])
+    assert result.exit_code == 1
+    assert not (tmp_path / ".juku" / "state.db").exists()
+
+
+def test_grade_missing_db_creates_nothing(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    result = runner.invoke(app, ["grade", "whatever", "c1", "--rating", "good"])
+    assert result.exit_code == 1
+    assert not (tmp_path / ".juku" / "state.db").exists()

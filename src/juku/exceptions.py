@@ -9,6 +9,15 @@ class JukuError(Exception):
     """
 
 
+class StoreNotFoundError(JukuError):
+    """
+    Raised when a read or update command targets a state DB that does not exist.
+
+    Only registration creates a store; every other command requires one already on
+    disk so a stray, empty DB is never written from the wrong directory.
+    """
+
+
 class CourseNotFoundError(JukuError):
     """
     Raised when a course slug is not present in the store.
