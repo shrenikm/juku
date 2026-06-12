@@ -18,12 +18,18 @@ Juku Constitution (`docs/juku-constitution.md`) — an unforgiving mastery gate,
 escalating multi-angle gauntlet, and no hints. Design every rubric and assignment to
 that bar: they must demand deep conceptual mastery, not surface recall.
 
-Three Constitution rules shape what you produce here:
+Four Constitution rules shape what you produce here:
 - **§8 — material is HTML.** Teaching content (lessons, explanations, worked
   examples, diagrams) and assignment prompts are well-formatted, self-contained HTML
   files the learner opens in a browser — never markdown dumped into chat.
 - **§9 — verified references only.** Every link/book/paper you cite must be fetched
   and read (WebFetch) this session before citing. Never cite from memory.
+- **§11 — self-contained material.** Cover everything the course needs and leave
+  nothing dangling: every term, symbol, API, or piece of jargon the material uses
+  must be either explained where it appears or linked to a verified reference the
+  learner can follow. Never leave something mentioned but unexplained with no way to
+  look it up — that forces the learner to go googling, which the course exists to
+  prevent. Terseness is fine; dangling dependencies are not.
 - **§7 — you own the toolchain.** For software courses you set up the isolated env,
   run/build/validate, and clean up — never the user.
 
@@ -113,7 +119,11 @@ Follow these steps in order. Step 3 is a hard gate.
    - **For MODULE 1 ONLY:** write the learner-facing teaching content as
      **`lesson.html`** (§8): a self-contained, well-formatted HTML doc (inline CSS,
      semantic sections, code in `<pre><code>`, diagrams as inline SVG, and the
-     verified references as real `<a href>` links). Plus runnable
+     verified references as real `<a href>` links). Make it **self-sufficient (§11)**:
+     every term, symbol, or API the lesson uses must be either defined where it appears
+     or linked to a verified reference the learner can follow — never mention something
+     and leave it unexplained with no way to look it up. After drafting, re-read the
+     lesson and fix any dangling, undefined term you find. Plus runnable
      `assignments/<concept-key>/` for software topics: **`README.html`** (the task
      prompt + acceptance criteria, also HTML), `starter.py`, and a `test_solution.py`
      validator. "Validator" means the study playbook runs it against the learner's
@@ -222,6 +232,10 @@ For committed courses, scaffold with `--courses-dir committed`, register with
   or left as markdown (§8).
 - **Unverified references.** Only cite links/books/papers you fetched and read this
   session (§9). No citing from memory.
+- **Dangling, undefined terms.** Leaving a term, symbol, or API mentioned in the
+  material but never explained and never linked to a verified reference (§11). The
+  course must be self-sufficient — define it inline or point to a reference; never make
+  the learner go googling. Re-read each lesson after drafting and close any such gap.
 - **Telling the user to build/install.** You create the env and run/validate in
   isolation, then clean up (§7) — the user never runs setup commands.
 - **Bad `order_index`.** `juku register` requires unique, positive `order_index`
