@@ -8,10 +8,10 @@ dist/
 .ruff_cache/
 
 # Private learning data — NOT committed by default.
-# This repo ships the engine (package + skills), not anyone's courses or
-# progress. Private courses (content, learner notes) live under courses/ and
-# their state in .juku/state.db; both are personal and stay purely local.
+# Courses are in courses/ (or courses symlink to a private location)
+# Progress databases are in .juku/
 /courses/
+/courses
 .juku/*
 
 # Opt-in committed courses: the learner explicitly chose to version these. Their
