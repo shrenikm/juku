@@ -7,7 +7,7 @@
 
 ---
 
-Given a topic, an agent researches it, builds a basics-to-expert course, then teaches and grills you relentlessly. Uses [FSRS](https://pypi.org/project/fsrs/) for spaced repetition.
+Given a topic, an agent researches it, builds a basics-to-expert course, then teaches and grills you relentlessly. Uses [FSRS](https://pypi.org/project/fsrs/) for spaced repetition, which helps you learn for life.
 
 ## Setup
 
