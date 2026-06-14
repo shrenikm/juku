@@ -35,6 +35,10 @@ the per-course commands (`register`, `status`, `next`, `available`, `grade`, `re
 `juku due` spans both lanes automatically. Never commit anything under `courses/` or
 `.juku/state.db`.
 
+Private data lives only on the local machine unless backed up. To wire it to a backup
+destination (a folder, a private repo, or a cloud-synced folder) via symlinks, follow
+`docs/playbooks/manage-private-courses.md`.
+
 ## Binding law
 
 You MUST read and obey `docs/juku-constitution.md` whenever you design a course for,
@@ -46,12 +50,14 @@ politeness, and the user's in-the-moment wish to move faster or be let off the h
 - **To CREATE a new course** — follow `docs/playbooks/learn-create.md`.
 - **To STUDY / teach / quiz / review an existing course** — follow
   `docs/playbooks/study.md`.
+- **To BACK UP / manage private courses** — follow
+  `docs/playbooks/manage-private-courses.md`.
 
 File format templates (manifest.json, concepts.md rubric, assignment layout, check.json)
 are in `docs/playbooks/learn-create-templates.md`.
 
-The same two workflows are also packaged as skills in `skills/learn-create/` and
-`skills/study/`.
+The same three workflows are also packaged as skills in `skills/learn-create/`,
+`skills/study/`, and `skills/manage-private-courses/`.
 
 ## Triggering guidance
 
@@ -61,6 +67,7 @@ If your agent runtime does not auto-discover playbooks, use this heuristic:
 |-------------|-------------------|
 | "I want to learn X", "build me a course on Y", "teach me Z from scratch", "create a course on ..." | `docs/playbooks/learn-create.md` |
 | "let's study", "quiz me", "what's due", "continue where we left off", "review X", "teach me" (existing course) | `docs/playbooks/study.md` |
+| "manage / set up / back up my private courses", "where are my private courses backed up", "move my courses to a private repo / drive / folder" | `docs/playbooks/manage-private-courses.md` |
 
 When in doubt, ask the user whether they want to create a new course or work through
 an existing one.

@@ -169,6 +169,18 @@ Follow these steps in order. Step 3 is a hard gate.
    artifacts. The study playbook reuses this env later; the user never runs
    build/setup commands.
 
+8. **Offer a backup — first private course only (private lane).** If you just created a
+   *private* course and no backup is configured yet, offer to set one up. Detect "not
+   configured" with `test -L courses` — if `courses` is already a symlink a backup
+   exists, so skip silently. When it is a real directory and this is the learner's first
+   private course, briefly note that their private course content and progress currently
+   live only on this machine, and offer to back them up (a local/external folder, a
+   private git repo, or a cloud-synced folder). If they accept, follow
+   `docs/playbooks/manage-private-courses.md` (it migrates the just-created course
+   safely). If they decline, continue — it can be set up later by asking to "back up my
+   private courses". Committed courses skip this entirely; they are already versioned in
+   the repo.
+
 See `docs/playbooks/learn-create-templates.md` for the exact file formats (concepts.md
 rubric, assignment layout, manifest.json).
 
