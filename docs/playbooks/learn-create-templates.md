@@ -70,7 +70,10 @@ module's `lesson.html`. The learner's entry point.
 ## `modules/01-<module-slug>/lesson.html` (Module 1 only)
 
 Teaching content the learner reads — your own words, worked examples, diagrams, and
-the verified references. Skeleton:
+the verified references. It must be **self-contained (§11)**: every term, symbol, or
+API the lesson uses is either defined where it appears or linked to a verified
+reference the learner can follow — nothing is mentioned and left unexplained with no
+way to look it up. Skeleton:
 
 ```html
 <!doctype html>

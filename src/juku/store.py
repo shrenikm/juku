@@ -12,9 +12,14 @@ from juku.exceptions import (
     CourseNotFoundError,
     DuplicateCourseError,
 )
+from juku.logging_utils import get_logger
 from juku.models import Concept, ConceptState, CourseMeta, ReviewSchedule
 from juku.scheduler import compute_next_review
 
+# ON DELETE CASCADE keeps state consistent when a course or concept is removed. SQLite
+# applies these FK actions only to tables created with them (CREATE TABLE IF NOT EXISTS
+# does not retrofit an existing DB) and only while PRAGMA foreign_keys is ON (set in
+# __init__), so this governs newly created stores.
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS courses (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -27,7 +32,7 @@ CREATE TABLE IF NOT EXISTS courses (
 
 CREATE TABLE IF NOT EXISTS concepts (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    course_id INTEGER NOT NULL REFERENCES courses(id),
+    course_id INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
     key TEXT NOT NULL,
     title TEXT NOT NULL,
     order_index INTEGER NOT NULL,
@@ -35,7 +40,7 @@ CREATE TABLE IF NOT EXISTS concepts (
 );
 
 CREATE TABLE IF NOT EXISTS concept_state (
-    concept_id INTEGER PRIMARY KEY REFERENCES concepts(id),
+    concept_id INTEGER PRIMARY KEY REFERENCES concepts(id) ON DELETE CASCADE,
     status TEXT NOT NULL,
     attempts INTEGER NOT NULL DEFAULT 0,
     stability REAL,
@@ -47,8 +52,8 @@ CREATE TABLE IF NOT EXISTS concept_state (
 );
 
 CREATE TABLE IF NOT EXISTS concept_prerequisites (
-    concept_id INTEGER NOT NULL REFERENCES concepts(id),
-    prereq_concept_id INTEGER NOT NULL REFERENCES concepts(id),
+    concept_id INTEGER NOT NULL REFERENCES concepts(id) ON DELETE CASCADE,
+    prereq_concept_id INTEGER NOT NULL REFERENCES concepts(id) ON DELETE CASCADE,
     PRIMARY KEY (concept_id, prereq_concept_id)
 );
 """
@@ -65,6 +70,8 @@ class Store:
         self._conn = sqlite3.connect(self._db_path)
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA foreign_keys = ON")
+        self._logger = get_logger("Store")
+        self._logger.debug("opened store at %s", self._db_path)
 
     def init_schema(self) -> None:
         """
@@ -150,6 +157,9 @@ class Store:
                         "(concept_id, prereq_concept_id) VALUES (?, ?)",
                         (key_to_id[key], key_to_id[prereq_key]),
                     )
+        self._logger.info(
+            "registered course '%s' with %d concepts", meta.slug, len(concepts)
+        )
 
     def concept_states(self, course_slug: str) -> list[ConceptState]:
         """
@@ -238,6 +248,10 @@ class Store:
         concept_id = self._concept_id(course_slug, concept_key)
         current = self._state_by_concept_id(course_slug, concept_id)
         schedule = compute_next_review(current.schedule, rating, now)
+        # A failed review (AGAIN) demotes a mastered concept to LEARNING; it then
+        # returns through the gate (available/next), never the due queue, and must be
+        # re-earned. The FSRS card (stability/difficulty/due) is preserved across the
+        # demotion so the next grade continues its history instead of resetting.
         status = (
             MasteryStatus.MASTERED if rating.is_mastered() else MasteryStatus.LEARNING
         )
@@ -257,6 +271,13 @@ class Store:
                     concept_id,
                 ),
             )
+        self._logger.info(
+            "graded %s:%s %s -> %s",
+            course_slug,
+            concept_key,
+            rating.name.lower(),
+            status.value,
+        )
         return self._state_by_concept_id(course_slug, concept_id)
 
     def _prerequisites_map(self, course_slug: str) -> dict[str, set[str]]:
@@ -281,6 +302,11 @@ class Store:
         """
         Return unmastered concepts whose prerequisites are all mastered,
         ordered by order_index.
+
+        Includes demoted (LEARNING) concepts: a failed review re-enters a concept here
+        so it is re-earned through the gate before the learner advances past it, and it
+        is never surfaced via the due queue. Use concept_states to tell LEARNING
+        (lapsed) from NOT_STARTED and prioritize accordingly.
         """
         states = self.concept_states(course_slug)
         mastered = {s.concept.key for s in states if s.status is MasteryStatus.MASTERED}
@@ -302,6 +328,10 @@ class Store:
     def due_concepts(self, now: datetime.datetime) -> list[ConceptState]:
         """
         Return mastered concepts whose FSRS due time is on or before now.
+
+        The due queue is for spaced reviews of currently-mastered concepts only.
+        Demoted (LEARNING) concepts are deliberately excluded: a lapsed concept is
+        re-earned through the gate (available/next), not via a focused-recall review.
         """
         rows = self._conn.execute(
             "SELECT co.slug AS course_slug, c.key, c.title, c.order_index, "
@@ -359,6 +389,7 @@ class Store:
         if course_slug is None:
             with self._conn:
                 self._conn.execute(base_update, reset_values)
+            self._logger.info("reset all courses")
             return
 
         course_id = self._course_id(course_slug)
@@ -369,6 +400,7 @@ class Store:
                     "(SELECT id FROM concepts WHERE course_id = ?)",
                     (*reset_values, course_id),
                 )
+            self._logger.info("reset course '%s'", course_slug)
             return
 
         # From-concept scope: rewind the named concept and all that follow it in
@@ -385,3 +417,6 @@ class Store:
                 "(SELECT id FROM concepts WHERE course_id = ? AND order_index >= ?)",
                 (*reset_values, course_id, row["order_index"]),
             )
+        self._logger.info(
+            "reset course '%s' from concept '%s'", course_slug, from_concept_key
+        )

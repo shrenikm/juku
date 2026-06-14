@@ -7,14 +7,24 @@ import datetime
 from fsrs import Card, Scheduler, State
 from fsrs import Rating as FsrsRating
 
-from juku.constants import DESIRED_RETENTION, ENABLE_FUZZING
+from juku.constants import (
+    DESIRED_RETENTION,
+    ENABLE_FUZZING,
+    LEARNING_STEPS,
+    RELEARNING_STEPS,
+)
 from juku.enums import Rating
 from juku.models import ReviewSchedule
 
-# A single module-level scheduler. Fuzzing is disabled so scheduling is
-# deterministic and therefore testable.
+# A single module-level scheduler. Fuzzing is disabled so scheduling is deterministic
+# and therefore testable. Learning/relearning steps are empty so a graded review moves
+# straight onto the day-scale schedule instead of py-fsrs's minute-scale steps (see
+# constants).
 _SCHEDULER = Scheduler(
-    desired_retention=DESIRED_RETENTION, enable_fuzzing=ENABLE_FUZZING
+    desired_retention=DESIRED_RETENTION,
+    enable_fuzzing=ENABLE_FUZZING,
+    learning_steps=LEARNING_STEPS,
+    relearning_steps=RELEARNING_STEPS,
 )
 
 

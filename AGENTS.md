@@ -7,7 +7,18 @@ agent researches it, builds a basics-to-expert course, and acts as an unforgivin
 professor: teaching, drilling, and refusing to advance until each concept is genuinely
 mastered, with FSRS spaced repetition for long-term retention. The `juku` Python CLI
 is the bookkeeping engine — it manages state, FSRS scheduling, and course registration.
-You run it; the user never types it. To discover what it can do, run `juku --help`.
+You run it; the user never types it.
+
+The CLI is installed in the **`juku` conda env** (created by `./setup.sh`), NOT on the
+global PATH — run every command as `conda run -n juku juku <args>`. To discover what it
+can do, run `conda run -n juku juku --help`. Throughout the playbooks the bare `juku ...`
+form is shorthand for `conda run -n juku juku ...`.
+
+**Always run from the repo root** — the CLI resolves `courses/<slug>/`,
+`committed/<slug>/`, and the `.juku/` state DB relative to the current directory. Running
+a per-course command (`status`, `available`, `next`, `grade`, ...) from inside a course
+dir fails with a bare `error: <course>` and writes a stray empty `.juku/`. Do not `cd`
+into a course dir for `juku` commands.
 
 ## Course lanes and privacy
 
@@ -39,6 +50,9 @@ politeness, and the user's in-the-moment wish to move faster or be let off the h
 File format templates (manifest.json, concepts.md rubric, assignment layout, check.json)
 are in `docs/playbooks/learn-create-templates.md`.
 
+The same two workflows are also packaged as skills in `skills/learn-create/` and
+`skills/study/`.
+
 ## Triggering guidance
 
 If your agent runtime does not auto-discover playbooks, use this heuristic:
@@ -50,10 +64,3 @@ If your agent runtime does not auto-discover playbooks, use this heuristic:
 
 When in doubt, ask the user whether they want to create a new course or work through
 an existing one.
-
-## Note for Claude Code users
-
-Claude Code users get `learn-create` and `study` as native skills that wrap these
-same playbooks — the playbooks here are the single source of truth. The skills simply
-invoke them with Claude-specific tooling (WebFetch, xdg-open, conda, etc.) already
-wired in.
