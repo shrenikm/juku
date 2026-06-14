@@ -6,10 +6,10 @@
 <p align="center"><em>An unforgiving agent driven tutor.</em></p>
 
 <p align="center">
-  <a href="https://github.com/shrenikm/juku/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/shrenikm/juku/ci.yml?branch=main&label=CI&style=flat-square" alt="CI status"></a>
-  <img src="https://img.shields.io/badge/python-3.12-blue?style=flat-square" alt="Python 3.12">
-  <a href="https://github.com/astral-sh/ruff"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json&style=flat-square" alt="Ruff"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="License: MIT"></a>
+  <a href="https://github.com/shrenikm/juku/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/shrenikm/juku/ci.yml?branch=main&label=CI&style=flat" alt="CI status"></a>
+  <img src="https://img.shields.io/badge/python-3.12-blue?style=flat" alt="Python 3.12">
+  <a href="https://github.com/astral-sh/ruff"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json&style=flat" alt="Ruff"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green?style=flat" alt="License: MIT"></a>
 </p>
 
 ---
