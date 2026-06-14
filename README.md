@@ -38,7 +38,7 @@ Lessons open as self-contained HTML files.
 ## Under the hood
 
 - A small Python package `juku` that comes with a CLI and handles state database management and FSRS scheduling. The agent drives this completely
-- Skills to create courses and study them. These are wrappers around the playbooks in [`docs/playbooks/`](docs/playbooks)
+- Skills to create courses, study them, and back up your private courses. These are wrappers around the playbooks in [`docs/playbooks/`](docs/playbooks)
 
 ## License
 
