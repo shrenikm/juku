@@ -39,6 +39,13 @@ Private data lives only on the local machine unless backed up. To wire it to a b
 destination (a folder, a private repo, or a cloud-synced folder) via symlinks, follow
 `docs/playbooks/manage-private-courses.md`.
 
+After every write, the CLI also keeps integrity-checked, timestamped snapshots of the
+state DB in `.juku/backups/` (engine-local and gitignored, a different failure domain
+than a symlinked private repo). `juku verify` reports the health of the live DB and its
+snapshots; `juku restore` recovers the live DB from the newest healthy snapshot (or a
+chosen one). These guard against in-place corruption; offsite/machine-loss recovery is
+still the backup destination's job.
+
 ## Binding law
 
 You MUST read and obey `docs/juku-constitution.md` whenever you design a course for,

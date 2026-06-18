@@ -10,6 +10,7 @@ from pathlib import Path
 
 import typer
 
+from juku import backup
 from juku.constants import COMMITTED_DB_PATH, DEFAULT_DB_PATH
 from juku.enums import DomainType, Rating
 from juku.exceptions import JukuError, ManifestError, StoreNotFoundError
@@ -18,6 +19,17 @@ from juku.scaffold import scaffold_course
 from juku.store import Store
 
 app = typer.Typer(help="Juku learning-state bookkeeping.")
+
+
+def _snapshot_after_write(db: Path) -> None:
+    """
+    Take a best-effort, integrity-gated backup snapshot after a successful write.
+
+    Called only once the mutating command has succeeded and the store is closed. Backup
+    is insurance, never the main event: snapshot swallows its own errors and returns
+    None rather than failing the command.
+    """
+    backup.snapshot(db, datetime.datetime.now(datetime.UTC))
 
 
 def _store(db: Path, *, create: bool = False) -> Store:
@@ -160,7 +172,8 @@ def register(
     """
     Register a course and its concepts from a JSON manifest.
     """
-    store = _store(_resolve_db(db, committed), create=True)
+    db_path = _resolve_db(db, committed)
+    store = _store(db_path, create=True)
     try:
         meta, concepts, prerequisites = _load_manifest(manifest)
         store.register_course(meta, concepts, prerequisites)
@@ -170,6 +183,7 @@ def register(
         raise typer.Exit(code=1) from exc
     finally:
         store.close()
+    _snapshot_after_write(db_path)
 
 
 @app.command()
@@ -248,7 +262,8 @@ def grade(
     """
     Record a review outcome for a concept.
     """
-    store = _store(_resolve_db(db, committed))
+    db_path = _resolve_db(db, committed)
+    store = _store(db_path)
     try:
         state = store.grade(
             course, concept, Rating.from_result(rating), _parse_now(now)
@@ -259,6 +274,7 @@ def grade(
         raise typer.Exit(code=1) from exc
     finally:
         store.close()
+    _snapshot_after_write(db_path)
 
 
 @app.command()
@@ -303,7 +319,8 @@ def reset(
     """
     Reset learning state at system, course, or concept scope.
     """
-    store = _store(_resolve_db(db, committed))
+    db_path = _resolve_db(db, committed)
+    store = _store(db_path)
     try:
         store.reset(course_slug=course, from_concept_key=from_concept)
         typer.echo("reset complete")
@@ -312,6 +329,62 @@ def reset(
         raise typer.Exit(code=1) from exc
     finally:
         store.close()
+    _snapshot_after_write(db_path)
+
+
+@app.command()
+def verify(
+    db: Path | None = typer.Option(None),
+    committed: bool = typer.Option(False, "--committed"),
+) -> None:
+    """
+    Integrity-check the live state DB and all of its backup snapshots.
+    """
+    db_path = _resolve_db(db, committed)
+    if not db_path.exists():
+        typer.echo(f"error: {StoreNotFoundError(db_path)}", err=True)
+        raise typer.Exit(code=1)
+    report = backup.verify(db_path)
+    typer.echo(f"live {db_path}: {'ok' if report.live_ok else 'FAILED'}")
+    for info in report.snapshots:
+        typer.echo(f"  {info.path.name}: {'ok' if info.integrity_ok else 'FAILED'}")
+    if not report.live_ok:
+        raise typer.Exit(code=1)
+
+
+@app.command()
+def restore(
+    snapshot: Path | None = typer.Option(None, help="specific snapshot to restore"),
+    db: Path | None = typer.Option(None),
+    committed: bool = typer.Option(False, "--committed"),
+    yes: bool = typer.Option(False, "--yes", help="skip the confirmation prompt"),
+) -> None:
+    """
+    Restore the live state DB from a backup snapshot.
+
+    With no --snapshot, the newest snapshot that passes its integrity check is used. The
+    current DB is parked under the backups dir first, so the restore is reversible.
+    """
+    db_path = _resolve_db(db, committed)
+    try:
+        chosen = backup.select_snapshot(db_path, snapshot)
+    except JukuError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    if not yes:
+        typer.confirm(
+            f"Restore {db_path} from {chosen.name}? "
+            "The current DB is parked first, but its live state is overwritten.",
+            abort=True,
+        )
+    try:
+        backup.restore(
+            db_path, datetime.datetime.now(datetime.UTC), snapshot_path=chosen
+        )
+        typer.echo(f"restored {db_path} from {chosen.name}")
+    except JukuError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
 
 
 @app.command()

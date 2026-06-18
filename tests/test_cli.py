@@ -405,3 +405,110 @@ def test_grade_missing_db_creates_nothing(tmp_path, monkeypatch):
     result = runner.invoke(app, ["grade", "whatever", "c1", "--rating", "good"])
     assert result.exit_code == 1
     assert not (tmp_path / ".juku" / "state.db").exists()
+
+
+def _snapshots(tmp_path):
+    return set((tmp_path / ".juku" / "backups").glob("state.*.db"))
+
+
+def test_write_command_creates_backup_snapshot(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    manifest = _write_manifest(tmp_path)
+    runner.invoke(app, ["register", str(manifest)])
+    runner.invoke(app, ["grade", "pytorch", "tensors.creation", "--rating", "good"])
+    assert _snapshots(tmp_path)
+
+
+def test_read_command_creates_no_snapshot(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    manifest = _write_manifest(tmp_path)
+    runner.invoke(app, ["register", str(manifest)])
+    before = _snapshots(tmp_path)
+    runner.invoke(app, ["status", "pytorch"])
+    runner.invoke(app, ["next", "pytorch"])
+    runner.invoke(app, ["available", "pytorch"])
+    assert _snapshots(tmp_path) == before
+
+
+def test_verify_command_reports_ok(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    manifest = _write_manifest(tmp_path)
+    runner.invoke(app, ["register", str(manifest)])
+    result = runner.invoke(app, ["verify"])
+    assert result.exit_code == 0
+    assert "ok" in result.stdout
+
+
+def test_verify_missing_db_exits_1(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    assert runner.invoke(app, ["verify"]).exit_code == 1
+
+
+def test_restore_recovers_corrupt_db(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    manifest = _write_manifest(tmp_path)
+    runner.invoke(app, ["register", str(manifest)])
+    runner.invoke(
+        app,
+        [
+            "grade",
+            "pytorch",
+            "tensors.creation",
+            "--rating",
+            "good",
+            "--now",
+            "2026-05-24T12:00:00+00:00",
+        ],
+    )
+    (tmp_path / ".juku" / "state.db").write_bytes(b"corrupted" * 100)
+    assert runner.invoke(app, ["verify"]).exit_code == 1
+
+    restored = runner.invoke(app, ["restore", "--yes"])
+    assert restored.exit_code == 0
+    assert runner.invoke(app, ["verify"]).exit_code == 0
+    status = runner.invoke(app, ["status", "pytorch"])
+    assert "mastered" in status.stdout
+
+
+def test_restore_aborts_without_yes(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    manifest = _write_manifest(tmp_path)
+    runner.invoke(app, ["register", str(manifest)])
+    result = runner.invoke(app, ["restore"], input="n\n")
+    assert result.exit_code == 1
+
+
+def test_restore_recovers_corrupt_symlinked_db(tmp_path, monkeypatch):
+    # Mirror production: the engine repo's state.db is a symlink into a private repo.
+    private = tmp_path / "private" / ".juku"
+    private.mkdir(parents=True)
+    engine = tmp_path / "engine"
+    (engine / ".juku").mkdir(parents=True)
+    (engine / ".juku" / "state.db").symlink_to(private / "state.db")
+    monkeypatch.chdir(engine)
+
+    manifest = _write_manifest(engine)
+    assert runner.invoke(app, ["register", str(manifest)]).exit_code == 0
+    runner.invoke(
+        app,
+        [
+            "grade",
+            "pytorch",
+            "tensors.creation",
+            "--rating",
+            "good",
+            "--now",
+            "2026-05-24T12:00:00+00:00",
+        ],
+    )
+    # Writes landed in the private target; snapshots live in the engine repo only.
+    assert (private / "state.db").stat().st_size > 0
+    assert list((engine / ".juku" / "backups").glob("state.*.db"))
+    assert not (private / "backups").exists()
+
+    (private / "state.db").write_bytes(b"corrupted" * 100)
+    assert runner.invoke(app, ["verify"]).exit_code == 1
+    assert runner.invoke(app, ["restore", "--yes"]).exit_code == 0
+    assert (engine / ".juku" / "state.db").is_symlink()
+    assert runner.invoke(app, ["verify"]).exit_code == 0
+    assert "mastered" in runner.invoke(app, ["status", "pytorch"]).stdout

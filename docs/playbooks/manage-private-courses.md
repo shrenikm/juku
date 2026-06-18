@@ -23,8 +23,8 @@ existing un-backed-up data, and reporting/relocating an already-configured backu
 
 - **Private lane only.** Symlink exactly two things: `courses` (directory) and
   `.juku/state.db` (file). NEVER symlink the whole `.juku/` directory — it also holds
-  `committed.db` (the public committed lane, tracked in this repo) and local `.bak`
-  snapshots, which must stay put.
+  `committed.db` (the public committed lane, tracked in this repo) and the local
+  `backups/` snapshots directory, which must stay put.
 - **Never lose data.** On migration, copy first, verify, and only then swap in symlinks.
   Park the originals (gitignored) and never auto-delete them — the learner removes them
   once satisfied.
@@ -72,6 +72,31 @@ courses        -> <backup-dir>/courses
 
 The repo `.gitignore` already ignores `/courses/` and `.juku/*` (un-ignoring
 `committed.db`), so these symlinks are never committed here.
+
+## Local snapshots & recovery (separate from this backup)
+
+This symlink backup protects against machine loss (the destination is offsite, e.g. a
+git push). A second, independent layer protects against in-place corruption of the live
+DB itself (a write interrupted mid-flight, a sync or git op touching the file while it
+is open):
+
+- After every write, the CLI takes an integrity-checked, timestamped snapshot of the
+  state DB into `.juku/backups/` (named `state.<UTC-stamp>.db` /
+  `committed.<UTC-stamp>.db`). This directory lives in the **engine repo**, not the
+  symlink target, so a mishap in the backup destination cannot take the snapshots down.
+  Retention is generational: the newest few snapshots plus one per day across about a
+  week. A corrupt live DB is never snapshotted over good history.
+- `conda run -n juku juku verify` integrity-checks the live DB and every snapshot.
+- `conda run -n juku juku restore [--snapshot <path>] [--yes]` rewrites the live DB from
+  the newest healthy snapshot (or a chosen one), parking the current DB under
+  `.juku/backups/` as `state.pre-restore.<stamp>.db` first so the restore is reversible.
+  Restore writes **through** the symlink into the private-repo target, leaving the
+  symlink itself intact. Add `--committed` for the committed lane.
+
+`.juku/backups/` is covered by the existing `.juku/*` gitignore and is engine-local: it
+is NOT part of the symlinked private data and is NOT pushed offsite. The two layers are
+complementary — snapshots for corruption recovery, the symlink destination for machine
+loss.
 
 ## Workflow
 
@@ -228,7 +253,8 @@ it at `<backup-dir>` separately, on top of any of the above.
 ## Common mistakes
 
 - **Symlinking all of `.juku/`.** Only `.juku/state.db`. Linking the whole directory drags
-  `committed.db` and `.bak` files into the private backup and breaks the committed lane.
+  `committed.db` and the `backups/` snapshots into the private backup and breaks the
+  committed lane.
 - **Moving before verifying.** Always copy + verify (integrity check, row counts, file
   counts) before parking originals and creating symlinks.
 - **Plain-copying the live DB.** Use sqlite's online backup (Python `Connection.backup`),

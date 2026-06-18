@@ -204,6 +204,15 @@ juku reset [--course <slug>] [--from-concept <key>]
 Add `--committed` when resetting a committed course (a bare `juku reset` clears the
 private store only). No destructive resets without confirmation.
 
+## Backups & recovery
+
+The CLI snapshots the state DB to `.juku/backups/` after every write, automatically — no
+action needed. If a session errors out oddly or a DB looks wrong, run `juku verify` to
+check the live DB and its snapshots; if the live DB is corrupt, `juku restore` recovers
+it from the newest healthy snapshot (the current DB is parked first, so it is
+reversible). Both take `--committed` for a committed course. See
+`docs/playbooks/manage-private-courses.md` for the full model.
+
 ## Multi-course sessions
 
 `juku due` already spans all courses. For new learning, ask which course to work on
@@ -223,6 +232,8 @@ both lanes).
 | Check full course state | `juku status <course>` |
 | Record a grade | `juku grade <course> <concept> --rating <r>` |
 | Reset state | `juku reset [--course X] [--from-concept K]` |
+| Check DB + backups health | `juku verify` |
+| Restore DB from a snapshot | `juku restore [--snapshot <path>] [--yes]` |
 
 ## Common mistakes
 

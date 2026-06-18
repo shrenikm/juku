@@ -40,3 +40,21 @@ class ManifestError(JukuError):
     """
     Raised when a course manifest is malformed.
     """
+
+
+class BackupError(JukuError):
+    """
+    Base class for backup and restore failures.
+    """
+
+
+class IntegrityCheckFailed(BackupError):
+    """
+    Raised when a SQLite PRAGMA integrity_check does not return 'ok'.
+    """
+
+
+class SnapshotNotFoundError(BackupError):
+    """
+    Raised when no usable snapshot exists to restore from.
+    """
